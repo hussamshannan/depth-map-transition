@@ -10,7 +10,7 @@
   nav { position: fixed; z-index: 2; top: 0; left: 0; display: flex; padding: 16px 20px; }
   nav button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; text-shadow: 0 1px 10px #000b; cursor: pointer; }
   nav button[aria-current] { text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 2px; }
-  main { position: fixed; z-index: 1; left: 34px; right: 34px; bottom: 56px; text-shadow: 0 1px 14px #000c; pointer-events: none; }
+  main { position: fixed; z-index: 1; left: 34px; right: 34px; bottom: 56px; text-shadow: 0 0 3px #0009, 0 1px 14px #000d; pointer-events: none; }
   h1 { margin: 0; font-size: clamp(38px, 6vw, 72px); line-height: 1.05; letter-spacing: -.04em; font-weight: 500; }
   p { margin: 8px 0 0; }
 </style>
@@ -24,7 +24,7 @@
 
   const pages = {
     Coast: { title: 'Leave the shore', by: 'Anubhav Saxena', image: '../../demo/media/coast.jpg', depth: '../../demo/media/coast.depth.jpg', focus: [0.72, 0.5] },
-    Road: { title: 'Two on the road', by: 'Alexandros Giannakakis', image: '../../demo/media/road.jpg', depth: '../../demo/media/road.depth.jpg', focus: [0.42, 0.5] },
+    Curve: { title: 'Follow the curve', by: 'Parrish Freeman', image: '../../demo/media/curve.jpg', depth: '../../demo/media/curve.depth.jpg', focus: [0.6, 0.5] },
     Tide: { title: 'Wait for the tide', by: 'Joshua Earle', image: '../../demo/media/tide.jpg', depth: '../../demo/media/tide.depth.jpg', focus: [0.47, 0.5] },
   };
   const page = document.getElementById('page'), nav = document.querySelector('nav');

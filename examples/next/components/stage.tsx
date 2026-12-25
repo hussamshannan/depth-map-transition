@@ -9,7 +9,7 @@ import { DepthStage, useDepthStage } from 'depth-map-transition/react';
 /** One scene per route. */
 const scenes: Record<string, Scene> = {
   '/': { image: '/scenes/coast.jpg', depth: '/scenes/coast.depth.jpg', focus: [0.72, 0.5] },
-  '/about': { image: '/scenes/road.jpg', depth: '/scenes/road.depth.jpg', focus: [0.42, 0.5] },
+  '/about': { image: '/scenes/curve.jpg', depth: '/scenes/curve.depth.jpg', focus: [0.6, 0.5] },
 };
 
 export function Stage({ children }: { children: ReactNode }) {

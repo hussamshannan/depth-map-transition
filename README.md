@@ -2,7 +2,7 @@
 
 Page transitions that move through depth.
 
-![Three photos change into one another: the nearest figure turns yellow and violet first, the picture blurs, and the next photo clears from the background forward](demo/preview.webp)
+![Three photos change into one another: the nearest parts turn yellow and violet first, the picture blurs, and the next photo clears from the background forward](demo/preview.webp)
 
 The nearest things in a picture turn iridescent first, then the background, while everything blurs and zooms in. At the cut the next picture takes over, and clears from the background forward while a ring of small marks spreads out. It works with photos and video, in plain JavaScript, React and Next.js.
 

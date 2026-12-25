@@ -1,4 +1,4 @@
-import { startPages } from '../../dist/pages.js?v=0.5.0';
+import { startPages } from '../../dist/pages.js?v=0.5.1';
 
 // This is the whole setup. Each page names its own picture on its <main> element.
 const pages = startPages();
@@ -12,4 +12,4 @@ box.onchange = () => {
   pages.play = box.checked;
   try { localStorage.setItem('depth-play', box.checked ? 'on' : 'off'); } catch { /* the switch still works for this visit */ }
 };
-window.pages = pages; // to try things in the console: pages.go('road.html')
+window.pages = pages; // to try things in the console: pages.go('curve.html')

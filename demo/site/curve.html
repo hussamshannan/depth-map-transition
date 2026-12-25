@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow the curve | depth-map-transition</title>
+<meta name="description" content="White terraces under a flat blue sky.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css?v=0.5.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.5.1" } }</script>
+<script type="module" src="site.js?v=0.5.1"></script>
+</head>
+<body>
+<header>
+  <a class="name" href="../" data-depth-ignore>Depth map transition</a>
+  <label class="play" hidden><input type="checkbox" checked> Play the effect between pages</label>
+  <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
+</header>
+<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html" aria-current="page">Curve</a><a href="tide.html">Tide</a><a href="about.html">About</a></nav>
+
+<main data-depth-page data-depth-image="../media/curve.jpg" data-depth-map="../media/curve.depth.jpg" data-depth-focus="0.6 0.5">
+  <section class="hero"><h1>Follow the curve</h1></section>
+  <article style="--low: #e6dfe8; --high: #bfe0ea">
+    <p class="lead">White terraces under a flat blue sky.</p>
+    <div class="text">
+      <p>Nothing here turns a corner. The wall bends, the railing bends with it, and the shade underneath keeps its lines straight, as if someone had to.</p>
+      <p>Now press the back button in your browser. The effect plays again, the right picture comes back, and the page returns to the place you had scrolled to.</p>
+    </div>
+    <a class="go" data-depth-expand href="tide.html"><img src="../media/tide.jpg" alt="" loading="lazy"><span>Go down to the water</span></a>
+    <small>Sample text. Photo: Parrish Freeman, Unsplash.</small>
+  </article>
+</main>
+</body>
+</html>

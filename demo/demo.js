@@ -1,4 +1,4 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.5.0';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.5.1';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -7,7 +7,7 @@ const note = (text) => { $('note').textContent = text; };
 /* ---- Pages: one scene each ---- */
 const pages = [
   { id: 'coast', name: 'Coast', title: 'Leave the shore', by: 'Anubhav Saxena', scene: { image: 'media/coast.jpg', depth: 'media/coast.depth.jpg', focus: [0.72, 0.5] } },
-  { id: 'road', name: 'Road', title: 'Two on the road', by: 'Alexandros Giannakakis', scene: { image: 'media/road.jpg', depth: 'media/road.depth.jpg', focus: [0.42, 0.5] } },
+  { id: 'curve', name: 'Curve', title: 'Follow the curve', by: 'Parrish Freeman', scene: { image: 'media/curve.jpg', depth: 'media/curve.depth.jpg', focus: [0.6, 0.5] } },
   { id: 'tide', name: 'Tide', title: 'Wait for the tide', by: 'Joshua Earle', scene: { image: 'media/tide.jpg', depth: 'media/tide.depth.jpg', focus: [0.47, 0.5] } },
 ];
 
@@ -34,6 +34,7 @@ const hold = (n, low, high) => Math.min(high, Math.max(low, n));
 function render(i) {
   const page = pages[i];
   if (document.querySelector('h1').textContent !== page.title) document.querySelector('h1').textContent = page.title;
+  document.querySelector('h1').classList.toggle('ink', Boolean(page.bright));
   const text = page.by ? `Photo: ${page.by}, Unsplash` : 'Your file. It stays in this browser.';
   if ($('note').textContent !== text) note(text);
   [...$('nav').children].forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
@@ -224,6 +225,17 @@ function tint(image) {
   });
 }
 
+/** Is the picture too bright for a white title? Looks at the lower left, where the title sits. */
+function bright(image) {
+  const c = Object.assign(document.createElement('canvas'), { width: 20, height: 20 });
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(image, 0, 0, 20, 20);
+  const d = x.getImageData(0, 15, 8, 4).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return sum / (d.length / 4) > 168;
+}
+
 /* ---- Layout: the picture is framed on the page, or fills the screen ---- */
 let full = false;
 let grow = 0.8; // the frame starts a little smaller and opens
@@ -396,6 +408,7 @@ async function add(files) {
         const depth = await estimateDepth(image, { onProgress: (got) => note(`Getting the depth model, first time only: ${Math.round(got / 1e6)} of 27 MB`) });
         page.scene = { image, depth, focus: [0.5, 0.42] };
         page.tint = tint(image);
+        page.bright = bright(image);
       }
       await stage.load(page.id, page.scene);
       pages.push(page);
@@ -423,6 +436,7 @@ await Promise.all(pages.map(async (page) => {
   const image = await picture(page.scene.image);
   await stage.load(page.id, { ...page.scene, image });
   page.tint = tint(image);
+  page.bright = bright(image);
   loaded++;
   $('load').textContent = `Loading ${Math.round((loaded / pages.length) * 100)}%`;
   light({ wipe: 0, cycles: 0.4 + loaded / 12, incoming: true });
