@@ -16,6 +16,8 @@ Using an AI assistant? Point it at [`prompt.md`](prompt.md).
 
 ## Demo
 
+**[Try it live](https://hussamshannan.github.io/depth-map-transition/)**, or run it yourself:
+
 ```bash
 git clone https://github.com/hussamshannan/depth-map-transition
 cd depth-map-transition
@@ -30,8 +32,6 @@ Move between pages, drag the slider to see any moment, change every setting with
 ```bash
 npm install github:hussamshannan/depth-map-transition
 ```
-
-While this repository is private, the machine that installs it needs access to it on GitHub.
 
 ## Quick start
 

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>depth-map-transition demo</title>
+<meta name="description" content="Page transitions that move through depth: a WebGL effect for photos and video. Try it, tweak it and add your own images.">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{ "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
 </head>
@@ -26,6 +27,7 @@
   <label class="file"><span id="addText">Add images</span><input type="file" id="add" accept="image/*,video/mp4" multiple></label>
   <button id="tweak" aria-expanded="false" aria-controls="panel">Tweak</button>
   <label class="scrub">Scrub <input id="scrub" type="range" min="0" max="1" step="0.001" value="0"></label>
+  <a href="https://github.com/hussamshannan/depth-map-transition">Get the code</a>
   <small id="note" role="status"></small>
 </div>
 <script type="module" src="demo.js"></script>

@@ -4,33 +4,84 @@
   "description": "Page transitions that move through depth. A WebGL effect for photos and video, with React and Next.js support.",
   "license": "MIT",
   "author": "Hussam Shannan (https://hussam-shannan.dev)",
-  "repository": { "type": "git", "url": "git+https://github.com/hussamshannan/depth-map-transition.git" },
-  "keywords": ["webgl", "page-transition", "depth-map", "shader", "react", "nextjs", "animation"],
+  "homepage": "https://hussamshannan.github.io/depth-map-transition/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hussamshannan/depth-map-transition.git"
+  },
+  "keywords": [
+    "webgl",
+    "page-transition",
+    "depth-map",
+    "shader",
+    "react",
+    "nextjs",
+    "animation"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./react": { "types": "./dist/react.d.ts", "default": "./dist/react.js" },
-    "./depth": { "types": "./dist/depth.d.ts", "default": "./dist/depth.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./depth": {
+      "types": "./dist/depth.d.ts",
+      "default": "./dist/depth.js"
+    },
     "./package.json": "./package.json"
   },
-  "bin": { "depth-map": "./bin/depth-map.mjs" },
-  "files": ["dist", "bin", "README.md", "prompt.md", "LICENSE"],
-  "engines": { "node": ">=18" },
+  "bin": {
+    "depth-map": "./bin/depth-map.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md",
+    "prompt.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test",
     "demo": "npm run build && node examples/serve.mjs"
   },
-  "peerDependencies": { "onnxruntime-node": ">=1.17", "onnxruntime-web": ">=1.17", "react": ">=18", "sharp": ">=0.33" },
-  "peerDependenciesMeta": {
-    "onnxruntime-node": { "optional": true },
-    "onnxruntime-web": { "optional": true },
-    "react": { "optional": true },
-    "sharp": { "optional": true }
+  "peerDependencies": {
+    "onnxruntime-node": ">=1.17",
+    "onnxruntime-web": ">=1.17",
+    "react": ">=18",
+    "sharp": ">=0.33"
   },
-  "devDependencies": { "@types/react": "^19.0.0", "onnxruntime-node": "1.22.0", "onnxruntime-web": "1.22.0", "react": "^19.0.0", "sharp": "^0.34.0", "typescript": "^5.6.0" }
+  "peerDependenciesMeta": {
+    "onnxruntime-node": {
+      "optional": true
+    },
+    "onnxruntime-web": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "sharp": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "onnxruntime-node": "1.22.0",
+    "onnxruntime-web": "1.22.0",
+    "react": "^19.0.0",
+    "sharp": "^0.34.0",
+    "typescript": "^5.6.0"
+  }
 }
