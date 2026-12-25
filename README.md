@@ -294,7 +294,7 @@ npm run demo      # builds, then serves the demo on http://localhost:4321
 ## Credits
 
 - The original After Effects transition is by the editor @editbymmh on Instagram.
-- Demo photos from Unsplash: Anubhav Saxena, Alexandros Giannakakis and Joshua Earle.
+- Demo photos from Unsplash: Anubhav Saxena, Parrish Freeman, Chris Reyem and Pierre Châtel-Innocenti.
 - Depth maps: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0.
 
 The code is under the [MIT licence](LICENSE). The demo photos stay under the [Unsplash licence](https://unsplash.com/license). The demo's layout is inspired by [Ciel Rose](https://cielrose.tv).

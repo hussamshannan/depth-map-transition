@@ -1,4 +1,4 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.5.1';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.5.2';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,7 +8,7 @@ const note = (text) => { $('note').textContent = text; };
 const pages = [
   { id: 'coast', name: 'Coast', title: 'Leave the shore', by: 'Anubhav Saxena', scene: { image: 'media/coast.jpg', depth: 'media/coast.depth.jpg', focus: [0.72, 0.5] } },
   { id: 'curve', name: 'Curve', title: 'Follow the curve', by: 'Parrish Freeman', scene: { image: 'media/curve.jpg', depth: 'media/curve.depth.jpg', focus: [0.6, 0.5] } },
-  { id: 'tide', name: 'Tide', title: 'Wait for the tide', by: 'Joshua Earle', scene: { image: 'media/tide.jpg', depth: 'media/tide.depth.jpg', focus: [0.47, 0.5] } },
+  { id: 'dome', name: 'Dome', title: 'Look up', by: 'Chris Reyem', scene: { image: 'media/dome.jpg', depth: 'media/dome.depth.jpg', focus: [0.5, 0.55] } },
 ];
 
 /* ---- Settings are kept in this browser ---- */

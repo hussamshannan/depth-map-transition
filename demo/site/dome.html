@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Look up | depth-map-transition</title>
+<meta name="description" content="One beam of light and a ring of windows.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css?v=0.5.2">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.5.2" } }</script>
+<script type="module" src="site.js?v=0.5.2"></script>
+</head>
+<body>
+<header>
+  <a class="name" href="../" data-depth-ignore>Depth map transition</a>
+  <label class="play" hidden><input type="checkbox" checked> Play the effect between pages</label>
+  <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
+</header>
+<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html">Curve</a><a href="dome.html" aria-current="page">Dome</a><a href="about.html">About</a></nav>
+
+<main data-depth-page data-depth-image="../media/dome.jpg" data-depth-map="../media/dome.depth.jpg" data-depth-focus="0.5 0.55">
+  <section class="hero"><h1>Look up</h1></section>
+  <article style="--low: #ecd3c4; --high: #e2b08c">
+    <p class="lead">One beam of light and a ring of windows.</p>
+    <div class="text">
+      <p>From the floor it is only a dark circle. Stay a minute and the windows come forward, then the rings, then the light that has been crossing the room the whole time.</p>
+      <p>Try clicking several links quickly. A transition is never cut short: it finishes, and the last page you asked for comes next.</p>
+    </div>
+    <a class="go" data-depth-expand href="about.html"><img src="../media/steel.jpg" alt="" loading="lazy" style="object-position: 55% 50%"><span>How this works</span></a>
+    <small>Sample text. Photo: Chris Reyem, Unsplash.</small>
+  </article>
+</main>
+</body>
+</html>
