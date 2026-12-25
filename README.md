@@ -308,7 +308,7 @@ npm run demo      # builds, then serves the demo on http://localhost:4321
 ## Credits
 
 - The original After Effects transition is by the editor @editbymmh on Instagram.
-- Demo photos from Unsplash: Anubhav Saxena, Parrish Freeman, Chris Reyem, Austin Neill, Pierre Châtel-Innocenti, Pejvak Samadani, Luisa Peter and Cook Aynne. From Pexels: a photo by Iurii Ivashchenko, and videos by cottonbro studio and Tima Miroshnichenko. The boat on phones is by @harvon.x on Instagram and is not covered by those licences.
+- Demo photos from Unsplash: Anubhav Saxena, Parrish Freeman, Chris Reyem, Austin Neill, Pierre Châtel-Innocenti, Pejvak Samadani, Luisa Peter and Cook Aynne. From Pexels: a photo by Iurii Ivashchenko, and videos by cottonbro studio. The peaks by @jonsoriginals and the boat by @harvon.x, both on Instagram, are not covered by those licences.
 - Depth maps: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0.
 
 The code is under the [MIT licence](LICENSE). The demo photos and videos stay under the [Unsplash](https://unsplash.com/license) and [Pexels](https://www.pexels.com/license/) licences. The demo's layout is inspired by [Ciel Rose](https://cielrose.tv).

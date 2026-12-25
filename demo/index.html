@@ -7,10 +7,10 @@
 <meta name="description" content="Page transitions that move through depth: a WebGL effect for photos and video. Try it, tweak it and add your own images.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="loader.css?v=0.7.5">
-<link rel="stylesheet" href="style.css?v=0.7.5">
+<link rel="stylesheet" href="loader.css?v=0.7.6">
+<link rel="stylesheet" href="style.css?v=0.7.6">
 <script>document.documentElement.classList.add('loading');</script>
-<script type="importmap">{ "imports": { "../dist/index.js": "../dist/index.js?v=0.7.5", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
+<script type="importmap">{ "imports": { "../dist/index.js": "../dist/index.js?v=0.7.6", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
 </head>
 <body class="loading">
 <div id="room" aria-hidden="true"></div>
@@ -39,9 +39,9 @@
     <source media="(max-width: 700px)" srcset="media/rider-mobile.jpg" data-depth-map="media/rider-mobile.depth.jpg" data-depth-video="media/rider-mobile.mp4" data-name="Rider" data-title="Ride the rain" data-credit="Video: cottonbro studio, Pexels">
     <img src="media/silk.jpg" data-depth-map="media/silk.depth.jpg" data-depth-video="media/silk.mp4" alt="" loading="lazy">
   </picture>
-  <picture data-id="cloak" data-name="Cloak" data-title="Let the wind in" data-credit="Video: Tima Miroshnichenko, Pexels">
+  <picture data-id="peaks" data-name="Peaks" data-title="Walk to the light" data-credit="Video: @jonsoriginals, Instagram">
     <source media="(max-width: 700px)" srcset="media/boat-mobile.jpg" data-depth-map="media/boat-mobile.depth.jpg" data-depth-video="media/boat-mobile.mp4" data-name="Boat" data-title="Follow the wind" data-credit="Video: @harvon.x, Instagram">
-    <img src="media/cloak.jpg" data-depth-map="media/cloak.depth.jpg" data-depth-video="media/cloak.mp4" alt="" loading="lazy">
+    <img src="media/peaks.jpg" data-depth-map="media/peaks.depth.jpg" data-depth-video="media/peaks.mp4" alt="" loading="lazy">
   </picture>
 </div>
 
@@ -87,6 +87,6 @@
   </div>
   <div id="rows"></div>
 </aside>
-<script type="module" src="demo.js?v=0.7.5"></script>
+<script type="module" src="demo.js?v=0.7.6"></script>
 </body>
 </html>
