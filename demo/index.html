@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>depth-map-transition demo</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
+</head>
+<body>
+<canvas id="stage" aria-label="Full-screen picture. Click for the next page."></canvas>
+<nav id="nav" aria-label="Pages"></nav>
+<main id="page"><h1></h1></main>
+
+<aside id="panel" aria-label="Settings" hidden>
+  <div class="acts"><button id="reset">Reset</button><button id="copy">Copy settings</button></div>
+  <div id="rows"></div>
+  <label class="check"><input type="checkbox" id="reverse">Reverse the depth order</label>
+  <div class="pick"><label for="palette">Palette</label><select id="palette"></select></div>
+  <div class="pick"><label for="mark">Mark</label><select id="mark"><option>bar</option><option>dot</option><option>plus</option><option disabled>logo</option></select></div>
+  <label class="file">Use your logo<input type="file" id="logo" accept="image/*"></label>
+</aside>
+
+<div class="bar">
+  <button id="next">Next page</button>
+  <label class="file"><span id="addText">Add images</span><input type="file" id="add" accept="image/*,video/mp4" multiple></label>
+  <button id="tweak" aria-expanded="false" aria-controls="panel">Tweak</button>
+  <label class="scrub">Scrub <input id="scrub" type="range" min="0" max="1" step="0.001" value="0"></label>
+  <small id="note" role="status"></small>
+</div>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

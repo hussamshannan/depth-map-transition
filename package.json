@@ -23,7 +23,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test",
-    "example": "npm run build && node examples/serve.mjs"
+    "demo": "npm run build && node examples/serve.mjs"
   },
   "peerDependencies": { "onnxruntime-node": ">=1.17", "onnxruntime-web": ">=1.17", "react": ">=18", "sharp": ">=0.33" },
   "peerDependenciesMeta": {

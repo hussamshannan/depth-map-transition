@@ -23,9 +23,9 @@
   import { DepthTransition } from '../../dist/index.js';
 
   const pages = {
-    Coast: { title: 'Leave the shore', by: 'Anubhav Saxena', image: 'media/coast.jpg', depth: 'media/coast.depth.jpg', focus: [0.72, 0.5] },
-    Road: { title: 'Two on the road', by: 'Alexandros Giannakakis', image: 'media/road.jpg', depth: 'media/road.depth.jpg', focus: [0.42, 0.5] },
-    Tide: { title: 'Wait for the tide', by: 'Joshua Earle', image: 'media/tide.jpg', depth: 'media/tide.depth.jpg', focus: [0.47, 0.5] },
+    Coast: { title: 'Leave the shore', by: 'Anubhav Saxena', image: '../../demo/media/coast.jpg', depth: '../../demo/media/coast.depth.jpg', focus: [0.72, 0.5] },
+    Road: { title: 'Two on the road', by: 'Alexandros Giannakakis', image: '../../demo/media/road.jpg', depth: '../../demo/media/road.depth.jpg', focus: [0.42, 0.5] },
+    Tide: { title: 'Wait for the tide', by: 'Joshua Earle', image: '../../demo/media/tide.jpg', depth: '../../demo/media/tide.depth.jpg', focus: [0.47, 0.5] },
   };
   const page = document.getElementById('page'), nav = document.querySelector('nav');
   const stage = new DepthTransition(document.getElementById('stage'), { content: page });

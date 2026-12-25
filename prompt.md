@@ -175,4 +175,4 @@ The first call downloads about 38 MB. Show progress, and do not start it before 
 
 ## Where things are
 
-`src/timeline.ts` timing and numbers, `src/shaders.ts` the look, `src/index.ts` the engine, `src/react.ts` React, `src/depth.ts` depth in the browser, `bin/depth-map.mjs` the command, `examples/` working code. The README explains how the effect works.
+`src/timeline.ts` timing and numbers, `src/shaders.ts` the look, `src/index.ts` the engine, `src/react.ts` React, `src/depth.ts` depth in the browser, `bin/depth-map.mjs` the command, `demo/` a full page with every setting, `examples/basic` the smallest page, `examples/next` a Next.js app. The README explains how the effect works.

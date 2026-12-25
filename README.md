@@ -2,6 +2,8 @@
 
 Page transitions that move through depth.
 
+![Three photos change into one another: the nearest figure turns yellow and violet first, the picture blurs, and the next photo clears from the background forward](demo/preview.webp)
+
 The nearest things in a picture turn iridescent first, then the background, while everything blurs and zooms in. At the cut the next picture takes over, and clears from the background forward while a ring of small marks spreads out. It works with photos and video, in plain JavaScript, React and Next.js.
 
 - No runtime dependencies: just WebGL 2 and about 8 kB of JavaScript, gzipped
@@ -11,6 +13,17 @@ The nearest things in a picture turn iridescent first, then the background, whil
 - Follows "reduce motion", survives a lost graphics context, and still switches pages without WebGL
 
 Using an AI assistant? Point it at [`prompt.md`](prompt.md).
+
+## Demo
+
+```bash
+git clone https://github.com/hussamshannan/depth-map-transition
+cd depth-map-transition
+npm install
+npm run demo      # http://localhost:4321
+```
+
+Move between pages, drag the slider to see any moment, change every setting with **Tweak**, try your logo in the ring, and add your own images. An image gets its depth map in the browser, after a one-time download of the model. The code is in [`demo/`](demo) and uses the package the way a site would. [`examples/basic`](examples/basic) is the smallest version, one HTML file.
 
 ## Install
 
@@ -230,7 +243,7 @@ Photos, navigation and in-browser depth maps were tested in Chromium, Firefox an
 ```bash
 npm install
 npm test          # builds, then checks the timeline
-npm run example   # http://localhost:4321
+npm run demo      # builds, then serves the demo on http://localhost:4321
 ```
 
 `dist` is committed, so installing from GitHub needs no build step. Run `npm run build` before you commit a change in `src`.
@@ -238,7 +251,7 @@ npm run example   # http://localhost:4321
 ## Credits
 
 - The original After Effects transition is by the editor @editbymmh on Instagram.
-- Example photos from Unsplash: Anubhav Saxena, Alexandros Giannakakis and Joshua Earle.
+- Demo photos from Unsplash: Anubhav Saxena, Alexandros Giannakakis and Joshua Earle.
 - Depth maps: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0.
 
-The code is under the [MIT licence](LICENSE). The example photos stay under the [Unsplash licence](https://unsplash.com/license).
+The code is under the [MIT licence](LICENSE). The demo photos stay under the [Unsplash licence](https://unsplash.com/license).
