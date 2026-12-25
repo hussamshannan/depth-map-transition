@@ -15,19 +15,20 @@ header { position: absolute; z-index: 2; inset: 0 0 auto; display: grid; grid-te
 .code { grid-column: 11 / -1; text-align: right; }
 
 /* The menu is a ruler: a long tick at every page, and a mark that slides to the page you are on */
-nav { --at: 0; position: absolute; z-index: 2; top: calc(100vh - 92px); top: calc(100svh - 92px); left: var(--edge); right: var(--edge); height: 78px; display: flex; justify-content: space-between; padding-top: 28px;
+nav { --at: 0; position: absolute; z-index: 2; top: calc(100vh - 92px); top: calc(100svh - 92px); left: var(--edge); right: var(--edge); height: 78px;
   background:
-    repeating-linear-gradient(90deg, #fff 0 1px, #0000 1px calc((100% - 1px) / 5)) 0 6px / 100% 16px no-repeat,
-    repeating-linear-gradient(90deg, #ffffffa6 0 1px, #0000 1px calc((100% - 1px) / 70)) 0 6px / 100% 7px no-repeat; }
-nav::before { content: ""; position: absolute; top: 6px; left: calc(var(--at) * (100% - 3px) / 5); width: 3px; height: 26px; background: #fff; transition: left 1.2s cubic-bezier(.76, 0, .18, 1); }
-nav:has(:nth-child(2)[aria-current]) { --at: 1; }
-nav:has(:nth-child(3)[aria-current]) { --at: 2; }
-nav:has(:nth-child(4)[aria-current]) { --at: 3; }
-nav:has(:nth-child(5)[aria-current]) { --at: 4; }
-nav:has(:nth-child(6)[aria-current]) { --at: 5; }
-nav a { flex: 1; line-height: 44px; text-align: center; opacity: .8; white-space: nowrap; }
-nav a:first-child { flex: .5; text-align: left; }
-nav a:last-child { flex: .5; text-align: right; }
+    repeating-linear-gradient(90deg, #fff 0 1px, #0000 1px calc((100% - 1px) / 6)) 0 6px / 100% 16px no-repeat,
+    repeating-linear-gradient(90deg, #ffffffa6 0 1px, #0000 1px calc((100% - 1px) / 72)) 0 6px / 100% 7px no-repeat; }
+nav::before { content: ""; position: absolute; top: 6px; left: calc(var(--at) * (100% - 3px) / 6); width: 3px; height: 26px; background: #fff; transition: left 1.2s cubic-bezier(.76, 0, .18, 1); }
+nav:has(:nth-child(2)[aria-current]), nav :nth-child(2) { --at: 1; }
+nav:has(:nth-child(3)[aria-current]), nav :nth-child(3) { --at: 2; }
+nav:has(:nth-child(4)[aria-current]), nav :nth-child(4) { --at: 3; }
+nav:has(:nth-child(5)[aria-current]), nav :nth-child(5) { --at: 4; }
+nav:has(:nth-child(6)[aria-current]), nav :nth-child(6) { --at: 5; }
+nav:has(:nth-child(7)[aria-current]), nav :nth-child(7) { --at: 6; }
+/* The first name starts at the left end, the last one stops at the right end, and the rest share the space between */
+nav a { position: absolute; top: 28px; left: calc(var(--at) / 6 * 100%); transform: translateX(calc(var(--at) / -6 * 100%)); line-height: 44px; opacity: .8; white-space: nowrap; }
+nav :first-child { --at: 0; }
 nav [aria-current] { opacity: 1; }
 
 .hero { position: relative; display: flex; align-items: end; height: 100vh; height: 100svh; padding: 0 var(--edge) 118px; background: linear-gradient(#0007, #0005 5%, #0002 14%, #0000 26%, #0000 50%, #0005 72%, #000b); }

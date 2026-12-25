@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stand at the edge | depth-map-transition</title>
+<meta name="description" content="One person, one cliff and a lot of water.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css?v=0.6.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.6.1" } }</script>
+<script type="module" src="site.js?v=0.6.1"></script>
+</head>
+<body>
+<header>
+  <a class="name" href="../" data-depth-ignore>Depth map transition</a>
+  <label class="play" hidden><input type="checkbox" checked> Play the effect between pages</label>
+  <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
+</header>
+<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html">Curve</a><a href="dome.html">Dome</a><a href="cliff.html" aria-current="page">Cliff</a><a href="water.html">Water</a><a href="canopy.html">Canopy</a><a href="about.html">About</a></nav>
+
+<main data-depth-page data-depth-image="../media/cliff.jpg" data-depth-map="../media/cliff.depth.jpg" data-depth-focus="0.6 0.6">
+  <section class="hero"><h1>Stand at the edge</h1></section>
+  <article style="--low: #ead8c6; --high: #b7d9dd">
+    <p class="lead">One person, one cliff and a lot of water.</p>
+    <div class="text">
+      <p>The figure is the smallest thing here and the first thing you find. Everything else, the rock, the waves and the hills, only shows how far away the rest of the world is.</p>
+      <p>The effect works from front to back. Watch the cliff change first, then the waves behind it, and the hills last of all.</p>
+    </div>
+    <a class="go" data-depth-expand href="water.html"><img src="../media/water.jpg" alt="" loading="lazy" style="object-position: 36% 50%"><span>Go down to the water</span></a>
+    <small>Sample text. Photo: Austin Neill, Unsplash.</small>
+  </article>
+</main>
+</body>
+</html>

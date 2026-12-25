@@ -1,4 +1,4 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.6.0';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.6.1';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,6 +9,7 @@ const pages = [
   { id: 'coast', name: 'Coast', title: 'Leave the shore', by: 'Anubhav Saxena', scene: { image: 'media/coast.jpg', depth: 'media/coast.depth.jpg', focus: [0.72, 0.5] } },
   { id: 'curve', name: 'Curve', title: 'Follow the curve', by: 'Parrish Freeman', scene: { image: 'media/curve.jpg', depth: 'media/curve.depth.jpg', focus: [0.6, 0.5] } },
   { id: 'dome', name: 'Dome', title: 'Look up', by: 'Chris Reyem', scene: { image: 'media/dome.jpg', depth: 'media/dome.depth.jpg', focus: [0.5, 0.55] } },
+  { id: 'cliff', name: 'Cliff', title: 'Stand at the edge', by: 'Austin Neill', scene: { image: 'media/cliff.jpg', depth: 'media/cliff.depth.jpg', focus: [0.6, 0.6] } },
   { id: 'water', name: 'Water', title: 'Half of it is water', credit: 'Video: Pexels', scene: { video: 'media/water.mp4', focus: [0.36, 0.5] }, still: { image: 'media/water.jpg', depth: 'media/water.depth.jpg', focus: [0.36, 0.5] } },
   { id: 'canopy', name: 'Canopy', title: 'Under the canopy', credit: 'Video: Pexels', scene: { video: 'media/canopy.mp4', focus: [0.55, 0.5] }, still: { image: 'media/canopy.jpg', depth: 'media/canopy.depth.jpg', focus: [0.55, 0.5] } },
 ];
@@ -239,15 +240,27 @@ function tint(image) {
   });
 }
 
-/** Is the picture too bright for a white title? Looks at the lower left, where the title sits. */
-function bright(image) {
-  const c = Object.assign(document.createElement('canvas'), { width: 20, height: 20 });
-  const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(image, 0, 0, 20, 20);
-  const d = x.getImageData(0, 15, 8, 4).data;
-  let sum = 0;
-  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-  return sum / (d.length / 4) > 168;
+/** Is the picture too bright for a white title? Looks at the corner where the title sits, as this screen crops it. */
+function thumb(image) {
+  const [w, h] = [image.naturalWidth || image.width, image.naturalHeight || image.height];
+  const c = Object.assign(document.createElement('canvas'), { width: 120, height: Math.max(8, Math.round((120 * h) / w)) });
+  c.getContext('2d', { willReadFrequently: true }).drawImage(image, 0, 0, c.width, c.height);
+  return c;
+}
+function measure() {
+  const screen = $('film').offsetWidth / $('film').offsetHeight;
+  for (const page of pages) {
+    if (!page.thumb) continue;
+    const { width: w, height: h } = page.thumb;
+    const [fx, fy] = page.scene.focus ?? [0.5, 0.5];
+    const [vw, vh] = [Math.min(w, h * screen), Math.min(h, w / screen)]; // the part object-fit: cover leaves visible
+    const area = [(w - vw) * fx, (h - vh) * fy + vh * 0.86, vw * 0.4, vh * 0.1].map(Math.round);
+    const d = page.thumb.getContext('2d').getImageData(area[0], area[1], Math.max(1, area[2]), Math.max(1, area[3])).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    page.bright = sum / (d.length / 4) > 168;
+  }
+  document.querySelector('h1').classList.toggle('ink', Boolean(pages[shown()].bright));
 }
 
 /* ---- Layout: the picture is framed on the page, or fills the screen ---- */
@@ -276,6 +289,7 @@ function layout() {
   s.setProperty('--rx', `${(w - right - rw) / 2}px`);
   s.setProperty('--ry', `${full ? h - foot - 74 : y + fh + 12}px`);
   s.setProperty('--lift', `${foot + 60}px`);
+  measure();
 }
 addEventListener('resize', layout);
 async function screen(on) {
@@ -422,10 +436,11 @@ async function add(files) {
         const depth = await estimateDepth(image, { onProgress: (got) => note(`Getting the depth model, first time only: ${Math.round(got / 1e6)} of 27 MB`) });
         page.scene = { image, depth, focus: [0.5, 0.42] };
         page.tint = tint(image);
-        page.bright = bright(image);
+        page.thumb = thumb(image);
       }
       await load(page);
       pages.push(page);
+      measure();
     } catch (error) { console.error(error); trouble = `${file.name} did not work. Images need to be JPG, PNG or WebP, and videos need to come from the depth-map command.`; }
   }
   adding = false;
@@ -452,7 +467,7 @@ await Promise.all(photos.map(async (page) => {
   page.scene = { ...page.scene, image };
   await load(page);
   page.tint = tint(image);
-  page.bright = bright(image);
+  page.thumb = thumb(image);
   loaded++;
   $('load').textContent = `Loading ${Math.round((loaded / photos.length) * 100)}%`;
   light({ wipe: 0, cycles: 0.4 + loaded / 12, incoming: true });
@@ -460,7 +475,7 @@ await Promise.all(photos.map(async (page) => {
 
 // The videos follow while the visitor is already looking around.
 for (const page of pages) if (page.still) {
-  picture(page.still.image).then((image) => { page.tint = tint(image); page.bright = bright(image); }, () => {});
+  picture(page.still.image).then((image) => { page.tint = tint(image); page.thumb = thumb(image); measure(); }, () => {});
   load(page).catch(() => note(`${page.name} did not load.`));
 }
 

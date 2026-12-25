@@ -24,7 +24,7 @@ body:not(.loading) #load { visibility: hidden; }
 .full #film::after { opacity: 1; }
 #page { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
 h1 { position: absolute; left: 1.05em; bottom: .9em; margin: 0; color: #fff; font-size: clamp(24px, 2.1vw, 40px); line-height: 1.1; letter-spacing: -.015em; font-weight: 500; text-shadow: 0 0 2px #0007, 0 1px 18px #000a; transition: transform var(--time) var(--ease); }
-body:not(.full) h1.ink { color: var(--ink); text-shadow: 0 0 14px #fff8; }
+body:not(.full) h1.ink { color: var(--ink); text-shadow: 0 0 3px #fff9, 0 0 12px #fffc; }
 .full h1 { transform: translate(calc(var(--edge) - 1.05em), calc(-1 * var(--lift, 130px))); }
 #hover { position: fixed; z-index: 2; left: 14px; top: 14px; color: #fff; pointer-events: none; opacity: 0; transition: opacity .2s; text-shadow: 0 0 3px #000a, 0 0 12px #0009; }
 #hover.on { opacity: 1; }
