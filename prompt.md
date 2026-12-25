@@ -94,7 +94,7 @@ estimateDepth(source: HTMLImageElement | HTMLCanvasElement | ImageBitmap, o?: { 
 
 ## Settings and defaults
 
-`seconds 1.57`, `blur 50`, `zoom 0.27`, `depthCurve 0.65`, `softness 0.2`, `reverse false`, `bands 3`, `color 1`, `palette PALETTES.original` (exactly six `#rrggbb`), `ring 0.44` (0 is off), `ringWidth 212`, `markSpacing 40`.
+`seconds 2.14`, `blur 50`, `zoom 0.27`, `depthCurve 0.65`, `softness 0.2`, `reverse false`, `bands 3`, `color 1`, `palette PALETTES.original` (exactly six `#rrggbb`), `ring 0.44` (0 is off), `ringWidth 212`, `markSpacing 40`.
 
 The defaults reproduce the original design. Only change them when the person asks. Useful answers:
 

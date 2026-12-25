@@ -26,6 +26,7 @@ const saved = read();
 let mark = ['dot', 'plus'].includes(saved.mark) ? saved.mark : 'bar';
 let logo = null;
 const stage = new DepthTransition($('stage'), { content: $('page') });
+if (saved.settings?.seconds === 1.57) delete saved.settings.seconds; // the default until 0.7.6, saved along with other changes
 try { stage.set(saved.settings ?? {}); } catch { /* an old or broken save: keep the defaults */ }
 if (mark !== 'bar') stage.setMark(mark);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ settings: stage.get(), mark })); } catch { /* private window */ } };
