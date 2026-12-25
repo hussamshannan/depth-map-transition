@@ -1,4 +1,4 @@
-import { CUT, DEFAULTS, DepthTransition, PALETTES } from '../dist/index.js';
+import { CUT, DEFAULTS, DepthTransition, PALETTES } from '../dist/index.js?v=0.2.0';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
