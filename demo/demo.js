@@ -207,7 +207,6 @@ new ResizeObserver(() => { if (!document.body.classList.contains('loading')) dra
 const PAPER = [239, 241, 242];
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-let filling = 1; // 1 while loading: the colours fill the whole room
 function light({ wipe, cycles, incoming }) {
   const palette = stage.get().palette.map(rgb);
   const cover = 1 - wipe;
@@ -219,7 +218,7 @@ function light({ wipe, cycles, incoming }) {
     const place = (((y * 0.8 + cycles * (incoming ? 0.3 : -0.3)) % 1) + 1) % 1 * 6;
     const color = blend(palette[Math.floor(place) % 6], palette[(Math.floor(place) + 1) % 6], place % 1);
     const rise = hold((y - 0.12) / 0.7, 0, 1);
-    stops.push(`rgb(${blend(rest, color, cover * Math.max(filling, rise * rise * (3 - 2 * rise))).map(Math.round)}) ${(y * 100).toFixed(1)}%`);
+    stops.push(`rgb(${blend(rest, color, cover * rise * rise * (3 - 2 * rise)).map(Math.round)}) ${(y * 100).toFixed(1)}%`);
   }
   $('room').style.background = `linear-gradient(${stops})`;
 }
@@ -270,7 +269,6 @@ function measure() {
 /* ---- Layout: the picture is framed on the page, or fills the screen ---- */
 let full = false;
 let frame = null; // where the picture is on the screen
-let grow = 0.8; // the frame starts a little smaller and opens
 function layout() {
   const [w, h] = [$('film').offsetWidth, $('film').offsetHeight];
   const small = phone.matches;
@@ -279,10 +277,10 @@ function layout() {
   const top = document.querySelector('header').offsetHeight + (small ? 4 : h < 520 ? 4 : 30);
   const foot = panel && small ? $('panel').offsetHeight : document.querySelector('footer').offsetHeight;
   const room = h - top - foot - 72 - (small || h < 520 ? 8 : 26); // 72 is the ruler with its names
-  const k = Math.max(0.1, Math.min(w > h ? (h < 520 ? 0.7 : 0.56) : small ? 0.82 : 0.76, room / h, (w - right - 32) / w)) * grow;
+  const k = Math.max(0.1, Math.min(w > h ? (h < 520 ? 0.7 : 0.56) : small ? 0.82 : 0.76, room / h, (w - right - 32) / w));
   const [fw, fh] = [w * k, h * k];
   const x = (w - right - fw) / 2;
-  const y = top + Math.max(0, (room - (h * k) / grow) / 2) + (fh / grow - fh) / 2;
+  const y = top + Math.max(0, (room - h * k) / 2);
   frame = { x, y, width: fw, height: fh };
   const s = document.documentElement.style;
   const edge = 16;
@@ -482,43 +480,31 @@ function videos(list) {
   }
 }
 let loaded = 0;
-light({ wipe: 0, cycles: 0.4, incoming: true });
 note('');
-const loader = loading({ depth: (pages[0].still ?? pages[0].scene).depth, focus: pages[0].scene.focus, palette: stage.get().palette, place: () => frame });
+const { image: firstImage, depth: firstDepth } = pages[0].still ?? pages[0].scene;
+layout();
+const loader = loading({
+  image: firstImage,
+  depth: firstDepth,
+  focus: pages[0].scene.focus,
+  still: () => ({ x: frame.x + frame.width * 0.09, y: frame.y + frame.height * 0.09, width: frame.width * 0.82, height: frame.height * 0.82 }),
+  place: () => frame,
+});
 await photos(pages, () => {
   loaded++;
   loader.set(loaded / pages.filter((page) => !page.still).length);
-  light({ wipe: 0, cycles: 0.4 + loaded / 12, incoming: true });
 }).catch(() => { loader.fail('The pictures did not load. Check the connection and reload the page.'); throw new Error('pictures'); });
 videos(pages);
 
 await loader.finish();
+// The still lies where the first picture is, so the page only has to appear around it.
 render(0);
 layout();
-document.body.offsetWidth; // start the frame from its small size
-grow = 1;
-if (calm.matches) { filling = 0; layout(); move(0); document.body.classList.remove('loading'); loader.leave(); }
-else {
-  // The page opens with the second half of the effect: colour first, then the picture.
-  stage.seek(pages[0].id, pages[0].id, CUT);
-  layout();
-  document.body.classList.remove('loading');
-  loader.leave();
-  const begin = performance.now();
-  await new Promise((done) => {
-    const step = (now) => {
-      const p = Math.min(1, CUT + Math.max(0, now - begin) / (stage.get().seconds * 1000));
-      const state = p < 1 ? stateAt(p, stage.get()) : CLEAR;
-      stage.seek(pages[0].id, pages[0].id, p);
-      filling = 1 - state.wipe;
-      place(p < 1 ? p : 0, state);
-      if (p < 1) requestAnimationFrame(step); else done();
-    };
-    requestAnimationFrame(step);
-  });
-  filling = 0;
-  if (head === 0 && !stage.running && !loop) timer = setTimeout(next, 1100);
-}
+move(0);
+document.body.classList.remove('loading');
+loader.leave();
+if (!calm.matches) timer = setTimeout(() => { if (head === 0 && !stage.running && !loop) next(); }, 1900);
+
 /* ---- A turned phone or a resized window can need the other pictures ---- */
 async function swap() {
   const wide = phone.matches;

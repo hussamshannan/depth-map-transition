@@ -1,4 +1,4 @@
-import { CUT, DEFAULTS, readPicture } from '../../dist/index.js';
+import { readPicture } from '../../dist/index.js';
 import { startPages } from '../../dist/pages.js?v=0.7.2';
 import { loading } from '../loader.js?v=0.7.2';
 
@@ -24,30 +24,18 @@ window.pages = pages;
 const element = document.querySelector('picture[data-depth-scene]');
 const { scene, still } = readPicture(element);
 const loader = loading({
+  image: (still ?? scene).image,
   depth: (still ?? scene).depth,
   focus: scene.focus,
-  palette: DEFAULTS.palette,
+  still: () => { // a small copy of the screen, a little above the middle
+    const [w, h] = [innerWidth, innerHeight];
+    const k = w > h ? 0.44 : 0.6;
+    return { x: (w * (1 - k)) / 2, y: h * (0.47 - k / 2), width: w * k, height: h * k };
+  },
   place: () => ({ x: 0, y: 0, width: pages.stage.canvas.offsetWidth, height: pages.stage.canvas.offsetHeight }),
 });
-loader.set(0.3); // the code is here
-const first = element.querySelector('img');
-if (first.complete) loader.set(0.65); else first.addEventListener('load', () => loader.set(0.65));
+loader.set(0.6); // the code is here, the picture and its depth map are on their way
 await pages.ready.catch(() => {});
 await loader.finish();
-const { stage } = pages;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (stage.current === null || !stage.supported || calm) loader.leave();
-else { // the relief lies where the picture is: open with the second half of the effect
-  const start = performance.now();
-  const open = (now) => {
-    if (pages.running) return;
-    const p = CUT + Math.max(0, now - start) / (stage.get().seconds * 1000);
-    if (p >= 1) { stage.show(stage.current); return; }
-    stage.seek(stage.current, stage.current, p);
-    requestAnimationFrame(open);
-  };
-  stage.seek(stage.current, stage.current, CUT);
-  loader.leave();
-  requestAnimationFrame(open);
-}
+loader.leave();
 // To try things in the console: pages.go('curve.html')
