@@ -1,11 +1,14 @@
 import { readPicture } from '../../dist/index.js';
-import { startPages } from '../../dist/pages.js?v=0.8.0';
-import { loading } from '../loader.js?v=0.8.0';
+import { startPages } from '../../dist/pages.js?v=0.8.1';
+import { loading } from '../loader.js?v=0.8.1';
+import { early, enter, hold, smooth } from './scroll.js?v=0.8.1';
 
 // This is the whole setup. Each page names its own picture on its <main> element.
 // On phones some pages have another picture, so they have another heading as well. The tab follows the one that shows.
 const pages = startPages({
-  onEnter({ container }) { document.title = `${container.querySelector('h1').innerText} | depth-map-transition`; },
+  onEnter({ container }) { document.title = `${container.querySelector('h1').innerText} | depth-map-transition`; enter(); },
+  onLeave: hold,
+  onDone: early,
 });
 
 // The switch: on plays the effect, off changes pages at once, still without a reload.
@@ -19,6 +22,7 @@ box.onchange = () => {
   try { localStorage.setItem('depth-play', box.checked ? 'on' : 'off'); } catch { /* the switch still works for this visit */ }
 };
 window.pages = pages;
+const scrolling = smooth();
 
 /* ---- The loading screen, on the first page of a visit only. Later pages arrive behind the effect. ---- */
 const element = document.querySelector('picture[data-depth-scene]');
@@ -38,4 +42,5 @@ loader.set(0.6); // the code is here, the picture and its depth map are on their
 await pages.ready.catch(() => {});
 await loader.finish();
 loader.leave();
+scrolling.then(early);
 // To try things in the console: pages.go('curve.html')
