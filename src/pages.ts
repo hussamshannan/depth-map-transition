@@ -453,9 +453,12 @@ export class DepthPages {
 
   /** Mark the links to this page, in menus that stay in place. */
   private current(): void {
-    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-      if (this.container.contains(link)) continue;
-      if (bare(new URL(link.href, location.href)) === bare(this.url)) link.setAttribute('aria-current', 'page');
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((link) => !this.container.contains(link));
+    const here = (link: HTMLAnchorElement, read: (url: URL) => string) => read(new URL(link.href, location.href)) === read(this.url);
+    // Shared links often carry extra parameters. If no link has the same ones, the page itself decides.
+    const read = links.some((link) => here(link, bare)) ? bare : (url: URL) => url.origin + url.pathname;
+    for (const link of links) {
+      if (here(link, read)) link.setAttribute('aria-current', 'page');
       else if (link.getAttribute('aria-current') === 'page') link.removeAttribute('aria-current');
     }
   }
