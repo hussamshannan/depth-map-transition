@@ -1,7 +1,7 @@
 import { readPicture } from '../../dist/index.js';
-import { startPages } from '../../dist/pages.js?v=0.8.2';
-import { loading } from '../loader.js?v=0.8.2';
-import { early, enter, hold, smooth } from './scroll.js?v=0.8.2';
+import { startPages } from '../../dist/pages.js?v=0.8.3';
+import { loading } from '../loader.js?v=0.8.3';
+import { early, enter, hold, smooth } from './scroll.js?v=0.8.3';
 
 // This is the whole setup. Each page names its own picture on its <main> element.
 // On phones some pages have another picture, so they have another heading as well. The tab follows the one that shows.

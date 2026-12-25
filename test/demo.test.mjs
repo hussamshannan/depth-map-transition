@@ -19,6 +19,16 @@ test('the multi-page demo asks for the matching engine', async () => {
   }
 });
 
+// The engine's own files import each other without a version, so each needs one in the import map.
+test('no part of the engine can come from an old cache', async () => {
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  const parts = [...(await readFile('dist/index.js', 'utf8')).matchAll(/from '\.\/(\w+\.js)'/g)].map((m) => m[1]);
+  for (const page of ['demo/index.html', 'demo/site/index.html', 'demo/site/dome.html', 'demo/site/about.html']) {
+    const html = await readFile(page, 'utf8');
+    for (const part of parts) assert.ok(html.includes(`dist/${part}?v=${version}"`), `${page} ${part}`);
+  }
+});
+
 // Every picture has a wide file and a phone file, each with a depth map of its own.
 test('the demo pictures have a phone version', async () => {
   for (const [file, count] of [['demo/index.html', 6], ...['index', 'curve', 'dome', 'cliff', 'silk', 'peaks', 'about'].map((page) => [`demo/site/${page}.html`, 1])]) {
