@@ -1,6 +1,6 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.7.2';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.7.3';
 import { estimateDepth } from '../dist/depth.js';
-import { loading } from './loader.js?v=0.7.2';
+import { loading } from './loader.js?v=0.7.3';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };
