@@ -7,12 +7,41 @@
 <meta name="description" content="Page transitions that move through depth: a WebGL effect for photos and video. Try it, tweak it and add your own images.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="style.css?v=0.6.1">
+<link rel="stylesheet" href="style.css?v=0.7.0">
 <script type="importmap">{ "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
 </head>
 <body class="loading">
 <div id="room" aria-hidden="true"></div>
 <p id="load" role="status"></p>
+
+<!-- One picture for each scene: a tall crop for phones and the wide one for everything else, each with its own depth map.
+     The script loads the one that fits this screen. data-wide leaves a scene out on phones. -->
+<div id="pictures" hidden>
+  <picture data-id="coast" data-name="Coast" data-title="Leave the shore" data-credit="Photo: Anubhav Saxena, Unsplash">
+    <source media="(max-width: 700px)" srcset="media/coast-mobile.jpg" data-depth-map="media/coast-mobile.depth.jpg">
+    <img src="media/coast.jpg" data-depth-map="media/coast.depth.jpg" data-depth-focus="0.72 0.5" alt="" loading="lazy">
+  </picture>
+  <picture data-id="curve" data-name="Curve" data-title="Follow the curve" data-credit="Photo: Parrish Freeman, Unsplash">
+    <source media="(max-width: 700px)" srcset="media/curve-mobile.jpg" data-depth-map="media/curve-mobile.depth.jpg">
+    <img src="media/curve.jpg" data-depth-map="media/curve.depth.jpg" data-depth-focus="0.6 0.5" alt="" loading="lazy">
+  </picture>
+  <picture data-id="dome" data-name="Dome" data-title="Look up" data-credit="Photo: Chris Reyem, Unsplash" data-wide>
+    <source media="(max-width: 700px)" srcset="media/dome-mobile.jpg" data-depth-map="media/dome-mobile.depth.jpg">
+    <img src="media/dome.jpg" data-depth-map="media/dome.depth.jpg" data-depth-focus="0.5 0.55" alt="" loading="lazy">
+  </picture>
+  <picture data-id="cliff" data-name="Cliff" data-title="Stand at the edge" data-credit="Photo: Austin Neill, Unsplash">
+    <source media="(max-width: 700px)" srcset="media/cliff-mobile.jpg" data-depth-map="media/cliff-mobile.depth.jpg">
+    <img src="media/cliff.jpg" data-depth-map="media/cliff.depth.jpg" data-depth-focus="0.6 0.6" alt="" loading="lazy">
+  </picture>
+  <picture data-id="water" data-name="Water" data-title="Half of it is water" data-credit="Video: Pexels">
+    <source media="(max-width: 700px)" srcset="media/water-mobile.jpg" data-depth-map="media/water-mobile.depth.jpg" data-depth-video="media/water-mobile.mp4">
+    <img src="media/water.jpg" data-depth-map="media/water.depth.jpg" data-depth-video="media/water.mp4" data-depth-focus="0.36 0.5" alt="" loading="lazy">
+  </picture>
+  <picture data-id="canopy" data-name="Canopy" data-title="Under the canopy" data-credit="Video: Pexels" data-wide>
+    <source media="(max-width: 700px)" srcset="media/canopy-mobile.jpg" data-depth-map="media/canopy-mobile.depth.jpg" data-depth-video="media/canopy-mobile.mp4">
+    <img src="media/canopy.jpg" data-depth-map="media/canopy.depth.jpg" data-depth-video="media/canopy.mp4" data-depth-focus="0.55 0.5" alt="" loading="lazy">
+  </picture>
+</div>
 
 <div id="film">
   <canvas id="stage" aria-label="The picture"></canvas>
@@ -22,10 +51,10 @@
 
 <header>
   <strong>Depth map transition</strong>
-  <p>A page transition through the depth of a photo.<br><span class="fine">Scroll, drag the ruler or click the picture.</span><span class="touch">Swipe, drag the ruler or tap the picture.</span></p>
+  <p><span class="wide">A page transition through the depth of a photo.<br></span><span class="fine">Scroll, drag the ruler or click the picture.</span><span class="touch">Swipe or tap the picture.</span></p>
   <div class="menu">
     <button id="tweak" aria-expanded="false" aria-controls="panel">Tweak</button>
-    <label class="file"><span id="addText">Add images</span><input type="file" id="add" accept="image/*,video/mp4" multiple></label>
+    <label class="file wide"><span id="addText">Add images</span><input type="file" id="add" accept="image/*,video/mp4" multiple></label>
     <a href="site/">Page demo</a>
     <a href="https://github.com/hussamshannan/depth-map-transition">Code</a>
   </div>
@@ -40,22 +69,22 @@
 <footer>
   <small id="note" role="status"></small>
   <div class="acts">
-    <button id="next">Next</button>
-    <button id="slow" aria-pressed="false">Slow motion</button>
+    <button id="next" class="wide">Next</button>
+    <button id="slow" class="wide" aria-pressed="false">Slow motion</button>
     <button id="full">Full screen</button>
   </div>
-  <output id="frame"></output>
+  <output id="frame" class="wide"></output>
 </footer>
 
 <aside id="panel" aria-label="Tweak the effect" hidden>
   <div class="acts">
     <button id="reset">Reset</button>
-    <button id="first" title="The depth curve used in the first version">First version</button>
-    <button id="copy">Copy settings</button>
+    <button id="first" class="wide" title="The depth curve used in the first version">First version</button>
+    <button id="copy" class="wide">Copy settings</button>
     <button id="close">Close</button>
   </div>
   <div id="rows"></div>
 </aside>
-<script type="module" src="demo.js?v=0.6.1"></script>
+<script type="module" src="demo.js?v=0.7.0"></script>
 </body>
 </html>

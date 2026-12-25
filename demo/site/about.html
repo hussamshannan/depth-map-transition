@@ -7,19 +7,23 @@
 <meta name="description" content="What happens between a click and the next page.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.6.1">
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.6.1" } }</script>
-<script type="module" src="site.js?v=0.6.1"></script>
+<link rel="stylesheet" href="site.css?v=0.7.0">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.0" } }</script>
+<script type="module" src="site.js?v=0.7.0"></script>
 </head>
 <body>
 <header>
   <a class="name" href="../" data-depth-ignore>Depth map transition</a>
-  <label class="play" hidden><input type="checkbox" checked> Play the effect between pages</label>
+  <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
   <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
-<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html">Curve</a><a href="dome.html">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a href="canopy.html">Canopy</a><a href="about.html" aria-current="page">About</a></nav>
+<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html">Curve</a><a class="wide" href="dome.html">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a class="wide" href="canopy.html">Canopy</a><a href="about.html" aria-current="page">About</a></nav>
 
-<main data-depth-page data-depth-image="../media/steel.jpg" data-depth-map="../media/steel.depth.jpg" data-depth-focus="0.55 0.5">
+<main data-depth-page>
+  <picture data-depth-scene hidden>
+    <source media="(max-width: 700px)" srcset="../media/steel-mobile.jpg" data-depth-map="../media/steel-mobile.depth.jpg">
+    <img src="../media/steel.jpg" data-depth-map="../media/steel.depth.jpg" data-depth-focus="0.55 0.5" crossorigin alt="">
+  </picture>
   <section class="hero"><h1>One picture, many pages</h1></section>
   <article style="--low: #f3cfc6; --high: #c9dfe4">
     <p class="lead">What happens between a click and the next page.</p>
@@ -27,7 +31,10 @@
       <p>A click starts the effect at once and fetches the next page at the same moment. If the page is slow, the picture stays covered and the colours keep moving until it arrives. At the cut the new text is swapped in, the address and the title change, and the picture clears.</p>
       <p>A page needs one thing: a main element that says which picture and which depth map it has. Links stay ordinary links, so search engines, new tabs and visitors without JavaScript all get normal pages.</p>
     </div>
-    <a class="go" data-depth-expand href="./"><img src="../media/coast.jpg" alt="" loading="lazy"><span>Back to the coast</span></a>
+    <a class="go" data-depth-expand href="./">
+      <picture><source media="(max-width: 700px)" srcset="../media/coast-mobile.jpg"><img src="../media/coast.jpg" alt="" loading="lazy"></picture>
+      <span>Back to the coast</span>
+    </a>
     <small>Sample text. Photo: Pierre Châtel-Innocenti, Unsplash.</small>
   </article>
 </main>

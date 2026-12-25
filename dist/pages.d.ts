@@ -8,6 +8,9 @@ import { DepthTransition, type Mark, type Options } from './index.js';
  *   <main data-depth-page data-depth-image="road.jpg" data-depth-map="road.depth.jpg" data-depth-focus="0.4 0.5">
  *   <main data-depth-page data-depth-video="clip.depth.mp4">
  *
+ * For a different picture on small screens, put a `<picture data-depth-scene hidden>` inside that part instead. Every
+ * `<source>` and the `<img>` carry their own `data-depth-map`. See `readPicture`.
+ *
  * A page with a video can name a picture and its map as well. They show while the video loads, and stay when the
  * browser cannot play it or the visitor asked for less motion.
  */
@@ -56,6 +59,8 @@ export declare class DepthPages {
     private next;
     private timer;
     private watcher;
+    /** The picture this page should have on this screen. */
+    private wanted;
     constructor(options?: PagesOptions);
     private begin;
     /** Load what a page shows: its video, or the still picture when a video is not possible or not wanted. */
@@ -70,6 +75,8 @@ export declare class DepthPages {
     prefetch(to: string | URL): Promise<void>;
     /** Stop catching links and free everything. The page stays as it is. */
     destroy(): void;
+    /** The screen was resized or turned: a `<picture>` may now ask for another file. */
+    private readonly fit;
     /** Get the page behind a growing picture as it comes into view, so the effect can start with the click. */
     private watch;
     /** The address behind a link we should handle, or null to leave it to the browser. */

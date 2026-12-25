@@ -115,6 +115,20 @@ What it takes care of:
 - **Everything else stays normal:** new tabs, downloads, other sites, links inside a page, missing pages, and visitors without JavaScript.
 - **Accessibility:** focus moves to the new content, the new title is announced, and "reduce motion" is respected.
 
+**Another picture on phones.** Put a `<picture>` inside the part that changes, in place of the `data-depth-*` addresses on it. It works like any `<picture>`: the first `<source>` whose `media` matches wins, or else the `<img>`. Each one brings its own depth map, and only the files for this screen are fetched. Turn the phone or resize the window, and the picture follows.
+
+```html
+<main data-depth-page>
+  <picture data-depth-scene hidden>
+    <source media="(max-width: 700px)" srcset="coast-mobile.jpg" data-depth-map="coast-mobile.depth.jpg">
+    <img src="coast.jpg" data-depth-map="coast.depth.jpg" data-depth-focus="0.72 0.5" crossorigin alt="">
+  </picture>
+  ...
+</main>
+```
+
+A clip goes in `data-depth-video` on the same elements. Give each `<source>` one file in `srcset`. A `<source>` with a `type`, or without a depth map or video, is passed over. `crossorigin` lets the browser use one download for both the tag and the effect. Without `startPages`, `readPicture(element)` returns `{ scene, still }` for `stage.load`.
+
 On a link, `data-depth-play="false"` skips the effect and `data-depth-ignore` leaves the link to the browser. With `data-depth-expand`, the picture inside the link grows to fill the screen while the effect plays inside it, and becomes the next page: `<a href="road.html" data-depth-expand><img src="road.jpg" alt=""></a>`. Use the picture that the next page has. `expandSeconds` sets how long that takes, and the page behind the link is fetched when the picture comes into view. A clip goes in `data-depth-video`. Give that page `data-depth-image` and `data-depth-map` too: the still picture shows while the video loads, and stays when the browser cannot play it or the visitor prefers reduced motion. Two pages may share a picture. Scripts inside the part that changes do not run when it is swapped in, so start them in `onEnter`.
 
 ## React

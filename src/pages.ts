@@ -1,4 +1,4 @@
-import { DepthTransition, bezier, type Mark, type Options, type Scene } from './index.js';
+import { DepthTransition, bezier, readPicture, type Mark, type Options, type Scene } from './index.js';
 
 /**
  * Continuous page changes for sites made of ordinary HTML pages. Links are caught, the next page is fetched, and
@@ -8,6 +8,9 @@ import { DepthTransition, bezier, type Mark, type Options, type Scene } from './
  *
  *   <main data-depth-page data-depth-image="road.jpg" data-depth-map="road.depth.jpg" data-depth-focus="0.4 0.5">
  *   <main data-depth-page data-depth-video="clip.depth.mp4">
+ *
+ * For a different picture on small screens, put a `<picture data-depth-scene hidden>` inside that part instead. Every
+ * `<source>` and the `<img>` carry their own `data-depth-map`. See `readPicture`.
  *
  * A page with a video can name a picture and its map as well. They show while the video loads, and stay when the
  * browser cannot play it or the visitor asked for less motion.
@@ -90,6 +93,8 @@ export class DepthPages {
   private next: Trip | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private watcher: IntersectionObserver | null = null;
+  /** The picture this page should have on this screen. */
+  private wanted: string | null = null;
 
   constructor(options: PagesOptions = {}) {
     this.options = options;
@@ -124,12 +129,14 @@ export class DepthPages {
     addEventListener('popstate', this.pop);
     addEventListener('pagehide', this.remember);
     addEventListener('scroll', this.scrolled, { passive: true });
+    addEventListener('resize', this.fit);
     document.addEventListener('pointerover', this.near);
     document.addEventListener('focusin', this.near);
 
     this.current();
     this.watch();
     const first = this.sceneOf(container, this.url);
+    this.wanted = first?.id ?? null;
     this.ready = this.begin(first);
     this.ready.catch((error) => console.error(error));
   }
@@ -179,6 +186,7 @@ export class DepthPages {
     removeEventListener('popstate', this.pop);
     removeEventListener('pagehide', this.remember);
     removeEventListener('scroll', this.scrolled);
+    removeEventListener('resize', this.fit);
     clearTimeout(this.timer);
     document.removeEventListener('pointerover', this.near);
     document.removeEventListener('focusin', this.near);
@@ -189,6 +197,19 @@ export class DepthPages {
     this.ownCanvas?.remove();
     this.speaker.remove();
   }
+
+  /** The screen was resized or turned: a `<picture>` may now ask for another file. */
+  private readonly fit = () => {
+    if (this.trip) return; // looked at again when the page change is over
+    const scene = this.sceneOf(this.container, this.url);
+    if (!scene || scene.id === this.wanted) return;
+    this.wanted = scene.id;
+    this.load(scene).then(() => {
+      if (this.trip || this.wanted !== scene.id) return;
+      this.stage.show(scene.id);
+      this.used(scene.id);
+    }).catch((error) => console.error(error));
+  };
 
   // ---- links and history ----
 
@@ -297,6 +318,7 @@ export class DepthPages {
     this.options.onDone?.({ url: this.url, container: this.container });
     const next = this.next;
     this.next = null;
+    this.fit();
     if (!next) this.remember();
     if (next && bare(next.url) !== bare(this.url)) await this.travel(next);
   }
@@ -408,6 +430,7 @@ export class DepthPages {
     this.url = url;
     const old = this.container;
     this.container = document.adoptNode(page.container);
+    this.wanted = page.scene?.id ?? null;
     old.replaceWith(this.container);
     document.title = page.title;
     if (page.lang) document.documentElement.lang = page.lang;
@@ -462,6 +485,13 @@ export class DepthPages {
   }
 
   private sceneOf(container: HTMLElement, base: URL): Page['scene'] {
+    const element = container.querySelector('picture[data-depth-scene]');
+    if (element) {
+      const found = readPicture(element, base);
+      if (!found) return null;
+      const { scene, still } = found;
+      return { id: `${'video' in scene ? scene.video : scene.image} ${scene.focus ?? ''}`, source: scene, still };
+    }
     const read = (name: string) => { const v = container.getAttribute(`data-depth-${name}`); return v ? new URL(v, base).href : null; };
     const point = container.getAttribute('data-depth-focus')?.trim().split(/[\s,]+/).map(Number);
     const focus = point?.length === 2 && point.every(Number.isFinite) ? ([point[0]!, point[1]!] as const) : undefined;

@@ -7,19 +7,23 @@
 <meta name="description" content="The headland, just before the weather turned.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.6.1">
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.6.1" } }</script>
-<script type="module" src="site.js?v=0.6.1"></script>
+<link rel="stylesheet" href="site.css?v=0.7.0">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.0" } }</script>
+<script type="module" src="site.js?v=0.7.0"></script>
 </head>
 <body>
 <header>
   <a class="name" href="../" data-depth-ignore>Depth map transition</a>
-  <label class="play" hidden><input type="checkbox" checked> Play the effect between pages</label>
+  <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
   <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
-<nav aria-label="Pages"><a href="./" aria-current="page">Coast</a><a href="curve.html">Curve</a><a href="dome.html">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a href="canopy.html">Canopy</a><a href="about.html">About</a></nav>
+<nav aria-label="Pages"><a href="./" aria-current="page">Coast</a><a href="curve.html">Curve</a><a class="wide" href="dome.html">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a class="wide" href="canopy.html">Canopy</a><a href="about.html">About</a></nav>
 
-<main data-depth-page data-depth-image="../media/coast.jpg" data-depth-map="../media/coast.depth.jpg" data-depth-focus="0.72 0.5">
+<main data-depth-page>
+  <picture data-depth-scene hidden>
+    <source media="(max-width: 700px)" srcset="../media/coast-mobile.jpg" data-depth-map="../media/coast-mobile.depth.jpg">
+    <img src="../media/coast.jpg" data-depth-map="../media/coast.depth.jpg" data-depth-focus="0.72 0.5" crossorigin alt="">
+  </picture>
   <section class="hero"><h1>Leave the shore</h1></section>
   <article style="--low: #ecd6c4; --high: #dde2dc">
     <p class="lead">The headland, just before the weather turned.</p>
@@ -27,7 +31,10 @@
       <p>The path runs along the edge of the cliff and never quite decides whether it belongs to the land or the water. By noon the wind had made up its mind, and everyone else had gone home.</p>
       <p>Every page here is its own HTML file with its own address. Follow a link and look at the address bar: it changes, the title changes, and the browser never reloads. The picture behind the text stays alive the whole time.</p>
     </div>
-    <a class="go" data-depth-expand href="curve.html"><img src="../media/curve.jpg" alt="" loading="lazy"><span>Go up to the terrace</span></a>
+    <a class="go" data-depth-expand href="curve.html">
+      <picture><source media="(max-width: 700px)" srcset="../media/curve-mobile.jpg"><img src="../media/curve.jpg" alt="" loading="lazy"></picture>
+      <span>Go up to the terrace</span>
+    </a>
     <small>Sample text. Photo: Anubhav Saxena, Unsplash.</small>
   </article>
 </main>

@@ -15,11 +15,11 @@ header { position: absolute; z-index: 2; inset: 0 0 auto; display: grid; grid-te
 .code { grid-column: 11 / -1; text-align: right; }
 
 /* The menu is a ruler: a long tick at every page, and a mark that slides to the page you are on */
-nav { --at: 0; position: absolute; z-index: 2; top: calc(100vh - 92px); top: calc(100svh - 92px); left: var(--edge); right: var(--edge); height: 78px;
+nav { --at: 0; --n: 6; position: absolute; z-index: 2; top: calc(100vh - 92px); top: calc(100svh - 92px); left: var(--edge); right: var(--edge); height: 78px;
   background:
-    repeating-linear-gradient(90deg, #fff 0 1px, #0000 1px calc((100% - 1px) / 6)) 0 6px / 100% 16px no-repeat,
-    repeating-linear-gradient(90deg, #ffffffa6 0 1px, #0000 1px calc((100% - 1px) / 72)) 0 6px / 100% 7px no-repeat; }
-nav::before { content: ""; position: absolute; top: 6px; left: calc(var(--at) * (100% - 3px) / 6); width: 3px; height: 26px; background: #fff; transition: left 1.2s cubic-bezier(.76, 0, .18, 1); }
+    repeating-linear-gradient(90deg, #fff 0 1px, #0000 1px calc((100% - 1px) / var(--n))) 0 6px / 100% 16px no-repeat,
+    repeating-linear-gradient(90deg, #ffffffa6 0 1px, #0000 1px calc((100% - 1px) / var(--n) / 12)) 0 6px / 100% 7px no-repeat; }
+nav::before { content: ""; position: absolute; top: 6px; left: calc(var(--at) * (100% - 3px) / var(--n)); width: 3px; height: 26px; background: #fff; transition: left 1.2s cubic-bezier(.76, 0, .18, 1); }
 nav:has(:nth-child(2)[aria-current]), nav :nth-child(2) { --at: 1; }
 nav:has(:nth-child(3)[aria-current]), nav :nth-child(3) { --at: 2; }
 nav:has(:nth-child(4)[aria-current]), nav :nth-child(4) { --at: 3; }
@@ -27,7 +27,7 @@ nav:has(:nth-child(5)[aria-current]), nav :nth-child(5) { --at: 4; }
 nav:has(:nth-child(6)[aria-current]), nav :nth-child(6) { --at: 5; }
 nav:has(:nth-child(7)[aria-current]), nav :nth-child(7) { --at: 6; }
 /* The first name starts at the left end, the last one stops at the right end, and the rest share the space between */
-nav a { position: absolute; top: 28px; left: calc(var(--at) / 6 * 100%); transform: translateX(calc(var(--at) / -6 * 100%)); line-height: 44px; opacity: .8; white-space: nowrap; }
+nav a { position: absolute; top: 28px; left: calc(var(--at) / var(--n) * 100%); transform: translateX(calc(var(--at) / var(--n) * -100%)); line-height: 44px; opacity: .8; white-space: nowrap; }
 nav :first-child { --at: 0; }
 nav [aria-current] { opacity: 1; }
 
@@ -39,16 +39,30 @@ article { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap:
 .text { grid-column: 7 / span 5; font-size: 20px; line-height: 1.45; letter-spacing: -.01em; }
 .text p + p { margin-top: 1.1em; }
 .go { grid-column: 3 / -3; margin: 130px 0 120px; }
-.go img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.go img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: var(--focus, 50% 50%); }
+.small { display: none !important; }
 .go span { display: block; padding-top: 38px; background: repeating-linear-gradient(90deg, #14181a 0 1px, #0000 1px calc((100% - 1px) / 48)) 0 12px / 100% 7px no-repeat; }
 small { grid-column: 1 / -1; font-size: inherit; }
 
+/* Phones: fewer pages in the menu, tall pictures, and links as wide as the screen */
 @media (max-width: 700px) {
+  .wide { display: none !important; }
+  .go.small { display: block !important; }
   .name { grid-column: 1 / span 9; }
-  .code { grid-column: 10 / -1; grid-row: 1; }
-  .play { grid-column: 1 / -1; min-height: 44px; margin-top: -10px; }
-  article { display: block; padding-top: 64px; }
-  .text { margin-top: 32px; font-size: 18px; }
-  .go { display: block; margin: 72px 0 80px; }
+  .code { grid-column: 10 / -1; }
+  nav { --n: 4; top: calc(100svh - 88px); font-size: 14px; }
+  /* Dome and Canopy have no name here. Opened by address, their mark stands between their neighbours. */
+  nav:has(:nth-child(3)[aria-current]) { --at: 1.5; }
+  nav:has(:nth-child(4)[aria-current]), nav :nth-child(4) { --at: 2; }
+  nav:has(:nth-child(5)[aria-current]), nav :nth-child(5) { --at: 3; }
+  nav:has(:nth-child(6)[aria-current]) { --at: 3.5; }
+  nav:has(:nth-child(7)[aria-current]), nav :nth-child(7) { --at: 4; }
+  .hero { padding-bottom: 108px; }
+  h1 { font-size: clamp(32px, 10vw, 44px); line-height: 1.04; letter-spacing: -.025em; }
+  article { display: block; padding-top: 56px; font-size: 14px; }
+  .text { margin-top: 24px; font-size: 18px; }
+  .go { display: block; margin: 64px calc(-1 * var(--edge)) 56px; }
+  .go img { aspect-ratio: 4 / 5; object-position: 50% 50%; }
+  .go span { margin: 0 var(--edge); font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { nav::before { transition: none; } }

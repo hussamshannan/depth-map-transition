@@ -1,19 +1,22 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.6.1';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.7.0';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };
 
-/* ---- Pages: one scene each ---- */
-const pages = [
-  { id: 'coast', name: 'Coast', title: 'Leave the shore', by: 'Anubhav Saxena', scene: { image: 'media/coast.jpg', depth: 'media/coast.depth.jpg', focus: [0.72, 0.5] } },
-  { id: 'curve', name: 'Curve', title: 'Follow the curve', by: 'Parrish Freeman', scene: { image: 'media/curve.jpg', depth: 'media/curve.depth.jpg', focus: [0.6, 0.5] } },
-  { id: 'dome', name: 'Dome', title: 'Look up', by: 'Chris Reyem', scene: { image: 'media/dome.jpg', depth: 'media/dome.depth.jpg', focus: [0.5, 0.55] } },
-  { id: 'cliff', name: 'Cliff', title: 'Stand at the edge', by: 'Austin Neill', scene: { image: 'media/cliff.jpg', depth: 'media/cliff.depth.jpg', focus: [0.6, 0.6] } },
-  { id: 'water', name: 'Water', title: 'Half of it is water', credit: 'Video: Pexels', scene: { video: 'media/water.mp4', focus: [0.36, 0.5] }, still: { image: 'media/water.jpg', depth: 'media/water.depth.jpg', focus: [0.36, 0.5] } },
-  { id: 'canopy', name: 'Canopy', title: 'Under the canopy', credit: 'Video: Pexels', scene: { video: 'media/canopy.mp4', focus: [0.55, 0.5] }, still: { image: 'media/canopy.jpg', depth: 'media/canopy.depth.jpg', focus: [0.55, 0.5] } },
-];
-const OWN = pages.length; // pages added later are the visitor's
+/* ---- Pages: one scene each, read from the <picture> elements in index.html ---- */
+const phone = matchMedia('(max-width: 700px)');
+const made = new Map(); // a picture and its phone version are two scenes, each made once
+function shipped() {
+  return [...document.querySelectorAll('#pictures picture')].filter((el) => !(phone.matches && 'wide' in el.dataset)).map((el) => {
+    const { id: key, name, title, credit } = el.dataset;
+    const id = phone.matches ? `${key}-mobile` : key;
+    if (!made.has(id)) made.set(id, { id, key, name, title, credit, ...readPicture(el) });
+    return made.get(id);
+  });
+}
+const pages = shipped();
+let own = pages.length; // pages after these are the visitor's
 
 /* ---- Settings are kept in this browser ---- */
 const KEY = 'depth-map-transition-demo';
@@ -49,7 +52,7 @@ function render(i) {
   const page = pages[i];
   if (document.querySelector('h1').textContent !== page.title) document.querySelector('h1').textContent = page.title;
   document.querySelector('h1').classList.toggle('ink', Boolean(page.bright));
-  const text = page.credit ?? (page.by ? `Photo: ${page.by}, Unsplash` : 'Your file. It stays in this browser.');
+  const text = page.credit ?? 'Your file. It stays in this browser.';
   if ($('note').textContent !== text) note(text);
   [...$('nav').children].forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
 }
@@ -268,13 +271,13 @@ let full = false;
 let grow = 0.8; // the frame starts a little smaller and opens
 function layout() {
   const [w, h] = [$('film').offsetWidth, $('film').offsetHeight];
-  const small = w <= 600;
+  const small = phone.matches;
   const panel = !$('panel').hidden;
   const right = panel && !small ? 320 : 0;
-  const top = document.querySelector('header').offsetHeight + (small ? 14 : h < 520 ? 4 : 30);
-  const foot = panel && small ? h * 0.46 : document.querySelector('footer').offsetHeight;
+  const top = document.querySelector('header').offsetHeight + (small ? 4 : h < 520 ? 4 : 30);
+  const foot = panel && small ? $('panel').offsetHeight : document.querySelector('footer').offsetHeight;
   const room = h - top - foot - 72 - (small || h < 520 ? 8 : 26); // 72 is the ruler with its names
-  const k = Math.max(0.1, Math.min(w > h ? (h < 520 ? 0.7 : 0.56) : 0.76, room / h, (w - right - 32) / w)) * grow;
+  const k = Math.max(0.1, Math.min(w > h ? (h < 520 ? 0.7 : 0.56) : small ? 0.82 : 0.76, room / h, (w - right - 32) / w)) * grow;
   const [fw, fh] = [w * k, h * k];
   const x = (w - right - fw) / 2;
   const y = top + Math.max(0, (room - (h * k) / grow) / 2) + (fh / grow - fh) / 2;
@@ -335,15 +338,17 @@ const GROUPS = [
 const ROWS = GROUPS.flatMap(([, rows]) => rows);
 const NAMES = Object.keys(PALETTES);
 const title = (name) => name[0].toUpperCase() + name.slice(1);
+// Phones get the settings that change the look most. The rest are for wider screens.
+const MAIN = ['seconds', 'blur', 'depthCurve', 'color'];
 const extra = {
-  Depth: '<label class="check"><input type="checkbox" id="reverse">Reverse the depth order</label>',
+  Depth: '<label class="check wide"><input type="checkbox" id="reverse">Reverse the depth order</label>',
   Colour: `<div class="pick"><label for="palette">Palette</label><select id="palette">${NAMES.map((n) => `<option value="${n}">${title(n)}</option>`).join('')}<option value="custom" disabled>Custom</option></select></div>
-    <div class="sw">${DEFAULTS.palette.map((_, i) => `<input type="color" id="c${i}" aria-label="Palette colour ${i + 1}">`).join('')}</div>`,
+    <div class="sw wide">${DEFAULTS.palette.map((_, i) => `<input type="color" id="c${i}" aria-label="Palette colour ${i + 1}">`).join('')}</div>`,
   Ring: `<div class="pick"><label for="mark">Mark</label><select id="mark"><option value="bar">Bar</option><option value="dot">Dot</option><option value="plus">Plus</option><option value="logo" disabled>Your logo</option></select></div>
-    <label class="file">Use your logo<input type="file" id="logo" accept="image/*"></label>`,
+    <label class="file wide">Use your logo<input type="file" id="logo" accept="image/*"></label>`,
 };
 $('rows').innerHTML = GROUPS.map(([group, rows]) => `<h2>${group}</h2>${rows.map(([k, label, min, max, step]) =>
-  `<div class="row"><label for="s-${k}">${label}</label><output id="o-${k}"></output><input type="range" id="s-${k}" min="${min}" max="${max}" step="${step}"></div>`).join('')}${extra[group] ?? ''}`).join('');
+  `<div class="row${MAIN.includes(k) ? '' : ' wide'}"><label for="s-${k}">${label}</label><output id="o-${k}"></output><input type="range" id="s-${k}" min="${min}" max="${max}" step="${step}"></div>`).join('')}${extra[group] ?? ''}`).join('');
 
 function sync() {
   const s = stage.get();
@@ -427,7 +432,7 @@ async function add(files) {
   let trouble = '';
   for (const [i, file] of [...files].entries()) {
     try {
-      const n = pages.length - OWN + 1;
+      const n = pages.length - own + 1;
       const page = { id: `yours-${n}`, name: `Yours ${n}`, title: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 28) };
       if (file.type.startsWith('video/')) page.scene = { video: URL.createObjectURL(file) };
       else {
@@ -457,27 +462,32 @@ const picture = (url) => new Promise((resolve, reject) => { const image = new Im
 links();
 sync();
 layout();
-const photos = pages.filter((page) => page.scene.image);
+/** Load a photo, or the still of a video, and look at its colours. */
+async function look(page) {
+  if (page.thumb) return;
+  const image = await picture((page.still ?? page.scene).image);
+  if (!page.still) page.scene = { ...page.scene, image };
+  page.tint = tint(image);
+  page.thumb = thumb(image);
+}
+const photos = (list, seen = () => {}) => Promise.all(list.filter((page) => !page.still).map(async (page) => { await look(page); await load(page); seen(); }));
+/** The videos follow while the visitor is already looking around. */
+function videos(list) {
+  for (const page of list) if (page.still) {
+    look(page).then(measure, () => {});
+    load(page).catch(() => note(`${page.name} did not load.`));
+  }
+}
 let loaded = 0;
 light({ wipe: 0, cycles: 0.4, incoming: true });
 note('');
 $('load').textContent = 'Loading';
-await Promise.all(photos.map(async (page) => {
-  const image = await picture(page.scene.image);
-  page.scene = { ...page.scene, image };
-  await load(page);
-  page.tint = tint(image);
-  page.thumb = thumb(image);
+await photos(pages, () => {
   loaded++;
-  $('load').textContent = `Loading ${Math.round((loaded / photos.length) * 100)}%`;
+  $('load').textContent = `Loading ${Math.round((loaded / pages.filter((page) => !page.still).length) * 100)}%`;
   light({ wipe: 0, cycles: 0.4 + loaded / 12, incoming: true });
-})).catch(() => { $('load').textContent = 'The pictures did not load. Check the connection and reload the page.'; throw new Error('pictures'); });
-
-// The videos follow while the visitor is already looking around.
-for (const page of pages) if (page.still) {
-  picture(page.still.image).then((image) => { page.tint = tint(image); page.thumb = thumb(image); measure(); }, () => {});
-  load(page).catch(() => note(`${page.name} did not load.`));
-}
+}).catch(() => { $('load').textContent = 'The pictures did not load. Check the connection and reload the page.'; throw new Error('pictures'); });
+videos(pages);
 
 render(0);
 layout();
@@ -504,4 +514,24 @@ else {
   filling = 0;
   if (head === 0 && !stage.running && !loop) timer = setTimeout(next, 1100);
 }
+/* ---- A turned phone or a resized window can need the other pictures ---- */
+async function swap() {
+  const wide = phone.matches;
+  const list = shipped();
+  try { await photos(list); } catch { return; }
+  if (wide !== phone.matches || pages[0] === list[0]) return; // turned back while loading
+  still();
+  const { key, id } = pages[shown()];
+  pages.splice(0, own, ...list);
+  own = list.length;
+  links();
+  let i = pages.findIndex((page) => (key ? page.key === key : page.id === id));
+  if (i < 0 || !stage.has(pages[i].id)) i = 0;
+  head = i;
+  move(i);
+  layout();
+  videos(list);
+}
+phone.addEventListener('change', swap);
+if (pages[0] !== shipped()[0]) swap(); // it was turned while the page opened
 window.stage = stage; // to try things in the console: stage.set({ blur: 90 })

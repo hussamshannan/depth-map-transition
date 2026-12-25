@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 // Browsers keep old demo files for a while. The version in each address makes them fetch the matching ones.
@@ -16,5 +16,18 @@ test('the multi-page demo asks for the matching engine', async () => {
   const { version } = JSON.parse(await readFile('package.json', 'utf8'));
   for (const page of ['index', 'curve', 'dome', 'cliff', 'water', 'canopy', 'about']) {
     assert.ok((await readFile(`demo/site/${page}.html`, 'utf8')).includes(`"../../dist/index.js": "../../dist/index.js?v=${version}"`), page);
+  }
+});
+
+// Every picture has a wide file and a phone file, each with a depth map of its own.
+test('the demo pictures have a phone version', async () => {
+  for (const [file, count] of [['demo/index.html', 6], ...['index', 'curve', 'dome', 'cliff', 'water', 'canopy', 'about'].map((page) => [`demo/site/${page}.html`, 1])]) {
+    const html = await readFile(file, 'utf8');
+    const scenes = html.match(/<picture data-(?:depth-scene|id)[^]*?<\/picture>/g) ?? [];
+    assert.equal(scenes.length, count, file);
+    for (const scene of scenes) {
+      assert.match(scene, /<source media="[^"]+" srcset="[^"]+-mobile\.jpg" data-depth-map="[^"]+-mobile\.depth\.jpg"/, file);
+      for (const [, path] of scene.matchAll(/(?:src|srcset|data-depth-map|data-depth-video)="([^"]+)"/g)) await access(new URL(path, new URL(`../${file}`, import.meta.url)));
+    }
   }
 });

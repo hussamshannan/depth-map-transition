@@ -1,4 +1,4 @@
-import { DepthTransition, bezier } from './index.js';
+import { DepthTransition, bezier, readPicture } from './index.js';
 const grow = bezier(0.42, 0, 0.1, 1); // about half open at the cut, so the picture grows through the colours
 const lerp = (a, b, t) => a + (b - a) * t;
 /** What a picture or canvas shows now, on a canvas of its own that stays where it is put. */
@@ -41,6 +41,8 @@ export class DepthPages {
     next = null;
     timer;
     watcher = null;
+    /** The picture this page should have on this screen. */
+    wanted = null;
     constructor(options = {}) {
         this.options = options;
         this.play = options.play ?? true;
@@ -75,11 +77,13 @@ export class DepthPages {
         addEventListener('popstate', this.pop);
         addEventListener('pagehide', this.remember);
         addEventListener('scroll', this.scrolled, { passive: true });
+        addEventListener('resize', this.fit);
         document.addEventListener('pointerover', this.near);
         document.addEventListener('focusin', this.near);
         this.current();
         this.watch();
         const first = this.sceneOf(container, this.url);
+        this.wanted = first?.id ?? null;
         this.ready = this.begin(first);
         this.ready.catch((error) => console.error(error));
     }
@@ -138,6 +142,7 @@ export class DepthPages {
         removeEventListener('popstate', this.pop);
         removeEventListener('pagehide', this.remember);
         removeEventListener('scroll', this.scrolled);
+        removeEventListener('resize', this.fit);
         clearTimeout(this.timer);
         document.removeEventListener('pointerover', this.near);
         document.removeEventListener('focusin', this.near);
@@ -148,6 +153,21 @@ export class DepthPages {
         this.ownCanvas?.remove();
         this.speaker.remove();
     }
+    /** The screen was resized or turned: a `<picture>` may now ask for another file. */
+    fit = () => {
+        if (this.trip)
+            return; // looked at again when the page change is over
+        const scene = this.sceneOf(this.container, this.url);
+        if (!scene || scene.id === this.wanted)
+            return;
+        this.wanted = scene.id;
+        this.load(scene).then(() => {
+            if (this.trip || this.wanted !== scene.id)
+                return;
+            this.stage.show(scene.id);
+            this.used(scene.id);
+        }).catch((error) => console.error(error));
+    };
     // ---- links and history ----
     /** Get the page behind a growing picture as it comes into view, so the effect can start with the click. */
     watch() {
@@ -283,6 +303,7 @@ export class DepthPages {
         this.options.onDone?.({ url: this.url, container: this.container });
         const next = this.next;
         this.next = null;
+        this.fit();
         if (!next)
             this.remember();
         if (next && bare(next.url) !== bare(this.url))
@@ -409,6 +430,7 @@ export class DepthPages {
         this.url = url;
         const old = this.container;
         this.container = document.adoptNode(page.container);
+        this.wanted = page.scene?.id ?? null;
         old.replaceWith(this.container);
         document.title = page.title;
         if (page.lang)
@@ -468,6 +490,14 @@ export class DepthPages {
         return { url: at, title: doc.title, lang: doc.documentElement.lang, container, scene: this.sceneOf(container, at), styles };
     }
     sceneOf(container, base) {
+        const element = container.querySelector('picture[data-depth-scene]');
+        if (element) {
+            const found = readPicture(element, base);
+            if (!found)
+                return null;
+            const { scene, still } = found;
+            return { id: `${'video' in scene ? scene.video : scene.image} ${scene.focus ?? ''}`, source: scene, still };
+        }
         const read = (name) => { const v = container.getAttribute(`data-depth-${name}`); return v ? new URL(v, base).href : null; };
         const point = container.getAttribute('data-depth-focus')?.trim().split(/[\s,]+/).map(Number);
         const focus = point?.length === 2 && point.every(Number.isFinite) ? [point[0], point[1]] : undefined;

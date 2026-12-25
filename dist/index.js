@@ -1,6 +1,39 @@
 import { BLUR, COMPOSITE, VERTEX } from './shaders.js';
 import { CLEAR, CUT, DEFAULTS, stateAt } from './timeline.js';
 export { CLEAR, CUT, DEFAULTS, PALETTES, bezier, stateAt } from './timeline.js';
+/**
+ * Read a `<picture>` whose `<source>` elements each bring their own depth map, and choose the one for this screen the way
+ * the browser does: the first `<source>` whose `media` matches, or else the `<img>`.
+ *
+ *   <picture>
+ *     <source media="(max-width: 700px)" srcset="coast-mobile.jpg" data-depth-map="coast-mobile.depth.jpg">
+ *     <img src="coast.jpg" data-depth-map="coast.depth.jpg" data-depth-focus="0.7 0.5" alt="">
+ *   </picture>
+ *
+ * With `data-depth-video` the scene is that video, and the picture with its map comes back as `still`, for when a video
+ * cannot play. A `<source>` without a map or a video of its own, or with a `type`, is passed over.
+ */
+export function readPicture(element, base = element.baseURI) {
+    for (const part of element.querySelectorAll('source, img')) {
+        if (part.localName === 'source') {
+            const media = part.getAttribute('media');
+            if (part.hasAttribute('type') || (media && !matchMedia(media).matches))
+                continue;
+        }
+        const read = (name) => { const v = part.getAttribute(name)?.trim().split(/[\s,]+/)[0]; return v ? new URL(v, base).href : null; };
+        const image = read(part.localName === 'source' ? 'srcset' : 'src');
+        const depth = read('data-depth-map');
+        const video = read('data-depth-video');
+        const point = part.getAttribute('data-depth-focus')?.trim().split(/[\s,]+/).map(Number);
+        const focus = point?.length === 2 && point.every(Number.isFinite) ? [point[0], point[1]] : undefined;
+        const still = image && depth ? { image, depth, focus } : undefined;
+        if (video)
+            return { scene: { video, focus }, still };
+        if (still)
+            return { scene: still };
+    }
+    return null;
+}
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const isVideo = (s) => 'video' in s;
 const inline = (url) => /^(data|blob):/i.test(url);

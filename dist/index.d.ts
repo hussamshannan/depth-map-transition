@@ -49,6 +49,22 @@ export interface Shape {
     height: number;
     focus?: readonly [number, number];
 }
+/**
+ * Read a `<picture>` whose `<source>` elements each bring their own depth map, and choose the one for this screen the way
+ * the browser does: the first `<source>` whose `media` matches, or else the `<img>`.
+ *
+ *   <picture>
+ *     <source media="(max-width: 700px)" srcset="coast-mobile.jpg" data-depth-map="coast-mobile.depth.jpg">
+ *     <img src="coast.jpg" data-depth-map="coast.depth.jpg" data-depth-focus="0.7 0.5" alt="">
+ *   </picture>
+ *
+ * With `data-depth-video` the scene is that video, and the picture with its map comes back as `still`, for when a video
+ * cannot play. A `<source>` without a map or a video of its own, or with a `type`, is passed over.
+ */
+export declare function readPicture(element: Element, base?: string | URL): {
+    scene: Scene;
+    still?: PhotoScene;
+} | null;
 export declare class DepthTransition {
     readonly canvas: HTMLCanvasElement;
     /** False when the browser has no WebGL 2. Scenes still switch, as plain pictures without the effect. */

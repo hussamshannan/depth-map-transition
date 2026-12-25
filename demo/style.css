@@ -82,6 +82,7 @@ footer output { grid-column: 9 / -1; text-align: right; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
 #panel .file { margin: 0; text-decoration: underline; text-underline-offset: 5px; }
 
+@media (max-width: 700px), (max-height: 520px) { .wide { display: none !important; } }
 @media (hover: none) { .fine { display: none; } .touch { display: inline; } #hover { display: none; } }
 @media (max-width: 1000px) {
   header { display: block; }
@@ -91,7 +92,7 @@ footer output { grid-column: 9 / -1; text-align: right; }
   footer .acts { order: -1; flex: 1 0 100%; justify-content: space-between; margin-bottom: 8px; }
   footer small { flex: 1; white-space: nowrap; }
 }
-@media (max-height: 520px) and (min-width: 601px) {
+@media (max-height: 520px) and (min-width: 701px) {
   header { padding-block: 0; }
   header p, footer small { display: none; }
   .menu { margin-top: 0; }
@@ -101,6 +102,25 @@ footer output { grid-column: 9 / -1; text-align: right; }
   footer .acts button { margin: 0; }
   footer output { line-height: 44px; }
 }
-@media (min-width: 601px) { .tweaking :is(header, footer) { right: 320px; } }
-@media (max-width: 600px) { #panel { top: auto; left: 0; width: auto; height: 46%; } }
+@media (min-width: 701px) { .tweaking :is(header, footer) { right: 320px; } }
+/* Phones: one row above the picture, one below it, and a short panel that never covers it */
+@media (max-width: 700px) {
+  body { font-size: 14px; }
+  header { display: grid; grid-template-columns: 1fr auto; }
+  header strong { display: block; grid-column: 1; }
+  header strong, header p, footer small { line-height: 16px; }
+  header p { grid-column: 1; grid-row: 2; margin-top: 3px; }
+  .menu { grid-column: 2; grid-row: 1; justify-content: end; gap: 0 18px; margin: 0; }
+  .fine { display: none; }
+  .touch { display: inline; }
+  .full .menu, .full header p, .tweaking header p { display: none; }
+  h1 { font-size: 30px; line-height: 1.05; letter-spacing: -.02em; }
+  footer { flex-wrap: nowrap; align-items: center; }
+  footer .acts { order: 1; flex: none; margin: 0; }
+  #panel { top: auto; left: 0; width: auto; max-height: 54%; padding-bottom: 20px; }
+  #panel > .acts { margin-bottom: 0; font-size: 14px; }
+  #panel h2 { display: none; }
+}
+@media (max-width: 380px) { body { font-size: 13px; } header strong { white-space: nowrap; } header, .menu { column-gap: 12px; } }
+@media (max-width: 345px) { .menu > :last-child { display: none; } }
 @media (prefers-reduced-motion: reduce) { :root { --time: 0s; } }
