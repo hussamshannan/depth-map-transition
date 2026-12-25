@@ -66,6 +66,7 @@ export class DepthTransition {
     quality = 1;
     shown = null;
     state = CLEAR;
+    shape = null;
     frame = 0;
     ticker = 0;
     stop = null;
@@ -248,6 +249,12 @@ export class DepthTransition {
     /** Change settings at any time, also in the middle of a transition. */
     set(settings) { this.assign(settings); this.redraw(); }
     get() { return { ...this.settings }; }
+    /**
+     * Draw as if the canvas had this size in CSS pixels, while it keeps its real one. Stretch the canvas to that size
+     * with a CSS transform and the picture is cropped and undistorted at every size, without new buffers. That is how
+     * a picture grows from a frame to the full screen. Takes effect with the next frame. Null turns it off.
+     */
+    setShape(shape) { this.shape = shape; }
     /** The shape repeated in the ring. Pass an image or canvas with a transparent background for a logo. */
     setMark(mark) {
         this.markSource = mark;
@@ -395,7 +402,10 @@ export class DepthTransition {
         if (gl.isContextLost() || !scene.textures || !this.resize())
             return;
         const o = this.settings;
-        const { width: w, height: h } = this;
+        const ratio = this.width / this.canvas.clientWidth;
+        const w = this.shape ? Math.max(1, this.shape.width * ratio) : this.width;
+        const h = this.shape ? Math.max(1, this.shape.height * ratio) : this.height;
+        const focus = this.shape?.focus ?? scene.focus;
         const unit = Math.max(w / 1920, h / 1080);
         const video = scene.video;
         if (video && video.readyState >= 2 && video.currentTime !== scene.seen) {
@@ -415,7 +425,7 @@ export class DepthTransition {
         gl.uniform1i(c.at.depth ?? null, 1);
         gl.uniform1i(c.at.mark ?? null, 2);
         gl.uniform2f(c.at.screen ?? null, w, h);
-        gl.uniform2f(c.at.focus ?? null, scene.focus[0], scene.focus[1]);
+        gl.uniform2f(c.at.focus ?? null, focus[0], focus[1]);
         gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
         f('unit', unit);
         f('packedVideo', video ? 1 : 0);

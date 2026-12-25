@@ -20,7 +20,7 @@ body:not(.loading) #load { visibility: hidden; }
 #film { position: fixed; inset: 0; transform-origin: 0 0; transform: translate(var(--x, 0), var(--y, 0)) scale(var(--k, 1)); transition: transform var(--time) var(--ease), opacity .3s; overflow: hidden; will-change: transform; }
 .loading #film { opacity: 0; }
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
-#film::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; background: linear-gradient(#0009, #0000 18%, #0000 66%, #000a); }
+#film::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; background: linear-gradient(#0008, #0005 5%, #0002 14%, #0000 26%, #0000 58%, #0003 74%, #000a); }
 .full #film::after { opacity: 1; }
 #page { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
 h1 { position: absolute; left: 1.05em; bottom: .9em; margin: 0; color: #fff; font-size: clamp(24px, 2.1vw, 40px); line-height: 1.1; letter-spacing: -.015em; font-weight: 500; text-shadow: 0 0 2px #0007, 0 1px 18px #000a; transition: transform var(--time) var(--ease); }

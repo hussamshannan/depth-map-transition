@@ -28,7 +28,7 @@ nav a:first-child { flex: .5; text-align: left; }
 nav a:last-child { flex: .5; text-align: right; }
 nav [aria-current] { opacity: 1; }
 
-.hero { position: relative; display: flex; align-items: end; height: 100vh; height: 100svh; padding: 0 var(--edge) 118px; background: linear-gradient(#0008, #0000 18%, #0000 62%, #000a); }
+.hero { position: relative; display: flex; align-items: end; height: 100vh; height: 100svh; padding: 0 var(--edge) 118px; background: linear-gradient(#0007, #0005 5%, #0002 14%, #0000 26%, #0000 56%, #0003 72%, #000a); }
 h1 { margin: 0; font-size: clamp(28px, 2.4vw, 44px); line-height: 1.1; letter-spacing: -.015em; font-weight: 500; text-shadow: 0 0 2px #0006, 0 1px 18px #0009; text-wrap: balance; }
 
 article { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 16px; padding: 120px var(--edge) 16px; color: var(--ink); background: linear-gradient(var(--paper) 45%, var(--low) 82%, var(--high)); }

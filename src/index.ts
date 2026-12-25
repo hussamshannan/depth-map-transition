@@ -52,6 +52,9 @@ export interface GoOptions {
   onFrame?: (progress: number, state: FrameState) => void;
 }
 
+/** A size to draw for that is not the size of the canvas. */
+export interface Shape { width: number; height: number; focus?: readonly [number, number] }
+
 interface Loaded {
   image?: Exclude<Picture, string>;
   depth?: Exclude<Picture, string>;
@@ -130,6 +133,7 @@ export class DepthTransition {
   private quality = 1;
   private shown: string | null = null;
   private state: FrameState = CLEAR;
+  private shape: Shape | null = null;
   private frame = 0;
   private ticker = 0;
   private stop: (() => void) | null = null;
@@ -295,6 +299,13 @@ export class DepthTransition {
   set(settings: Partial<Settings>): void { this.assign(settings); this.redraw(); }
   get(): Settings { return { ...this.settings }; }
 
+  /**
+   * Draw as if the canvas had this size in CSS pixels, while it keeps its real one. Stretch the canvas to that size
+   * with a CSS transform and the picture is cropped and undistorted at every size, without new buffers. That is how
+   * a picture grows from a frame to the full screen. Takes effect with the next frame. Null turns it off.
+   */
+  setShape(shape: Shape | null): void { this.shape = shape; }
+
   /** The shape repeated in the ring. Pass an image or canvas with a transparent background for a logo. */
   setMark(mark: Mark): void {
     this.markSource = mark;
@@ -422,7 +433,10 @@ export class DepthTransition {
     }
     if (gl.isContextLost() || !scene.textures || !this.resize()) return;
     const o = this.settings;
-    const { width: w, height: h } = this;
+    const ratio = this.width / this.canvas.clientWidth;
+    const w = this.shape ? Math.max(1, this.shape.width * ratio) : this.width;
+    const h = this.shape ? Math.max(1, this.shape.height * ratio) : this.height;
+    const focus = this.shape?.focus ?? scene.focus;
     const unit = Math.max(w / 1920, h / 1080);
     const video = scene.video;
     if (video && video.readyState >= 2 && video.currentTime !== scene.seen) {
@@ -443,7 +457,7 @@ export class DepthTransition {
     gl.uniform1i(c.at.depth ?? null, 1);
     gl.uniform1i(c.at.mark ?? null, 2);
     gl.uniform2f(c.at.screen ?? null, w, h);
-    gl.uniform2f(c.at.focus ?? null, scene.focus[0], scene.focus[1]);
+    gl.uniform2f(c.at.focus ?? null, focus[0], focus[1]);
     gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
     f('unit', unit); f('packedVideo', video ? 1 : 0); f('aspect', scene.aspect);
     f('wipe', s.wipe); f('cycles', s.cycles); f('ring', s.ring);

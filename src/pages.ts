@@ -1,4 +1,4 @@
-import { DepthTransition, type Mark, type Options, type Scene } from './index.js';
+import { DepthTransition, bezier, type Mark, type Options, type Scene } from './index.js';
 
 /**
  * Continuous page changes for sites made of ordinary HTML pages. Links are caught, the next page is fetched, and
@@ -25,7 +25,7 @@ export interface PagesOptions extends Omit<Options, 'content'> {
   play?: boolean | ((from: URL, to: URL) => boolean);
   /** Fetch a page when the pointer or the focus reaches its link. Default true. */
   prefetch?: boolean;
-  /** Seconds a picture takes to fill the screen when its link has `data-depth-expand`. Default 0.9. */
+  /** Seconds the effect takes while the picture of a `data-depth-expand` link grows. Default: as long as every other transition. */
   expandSeconds?: number;
   /** How many pictures stay loaded. Default 6. */
   keep?: number;
@@ -40,6 +40,30 @@ export interface PagesOptions extends Omit<Options, 'content'> {
 
 interface Page { url: URL; title: string; lang: string; container: HTMLElement; scene: { id: string; source: Scene } | null; styles: string[] }
 interface Trip { url: URL; push: boolean; scroll: number | null; play?: boolean; picture?: HTMLImageElement | null }
+
+const grow = bezier(0.42, 0, 0.1, 1); // about half open at the cut, so the picture grows through the colours
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** What a picture or canvas shows now, on a canvas of its own that stays where it is put. */
+function still(source: HTMLImageElement | HTMLCanvasElement, z: string): HTMLCanvasElement {
+  const [w, h] = source instanceof HTMLImageElement ? [source.naturalWidth, source.naturalHeight] : [source.width, source.height];
+  const fit = Math.min(1, 2560 / Math.max(w, h));
+  const copy = document.createElement('canvas');
+  copy.width = Math.max(1, Math.round(w * fit));
+  copy.height = Math.max(1, Math.round(h * fit));
+  copy.getContext('2d')?.drawImage(source, 0, 0, copy.width, copy.height);
+  copy.setAttribute('aria-hidden', 'true');
+  copy.setAttribute('data-depth-map-transition', '');
+  copy.style.cssText = `position:fixed;margin:0;padding:0;border:0;max-width:none;max-height:none;object-fit:cover;pointer-events:none;z-index:${z}`;
+  return copy;
+}
+const TOP = '2147483000';
+const place = (b: { left: number; top: number; width: number; height: number }) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+/** Take a layer away. Safari does not refresh a canvas that is fully covered, so it never goes from solid to gone at once. */
+function lift(layer: HTMLElement, duration: number): void {
+  const gone = () => layer.remove();
+  layer.animate([{ opacity: 0.99 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], { duration, fill: 'forwards' }).finished.then(gone, gone);
+}
 
 const bare = (url: URL) => url.origin + url.pathname + url.search;
 
@@ -62,6 +86,7 @@ export class DepthPages {
   private trip: Trip | null = null;
   private next: Trip | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private watcher: IntersectionObserver | null = null;
 
   constructor(options: PagesOptions = {}) {
     this.options = options;
@@ -100,6 +125,7 @@ export class DepthPages {
     document.addEventListener('focusin', this.near);
 
     this.current();
+    this.watch();
     const first = this.sceneOf(container, this.url);
     this.ready = this.begin(first);
     this.ready.catch((error) => console.error(error));
@@ -139,6 +165,7 @@ export class DepthPages {
     clearTimeout(this.timer);
     document.removeEventListener('pointerover', this.near);
     document.removeEventListener('focusin', this.near);
+    this.watcher?.disconnect();
     history.scrollRestoration = this.restoration;
     this.next = null;
     this.stage.destroy();
@@ -147,6 +174,21 @@ export class DepthPages {
   }
 
   // ---- links and history ----
+
+  /** Get the page behind a growing picture as it comes into view, so the effect can start with the click. */
+  private watch(): void {
+    this.watcher?.disconnect();
+    if (this.options.prefetch === false || !('IntersectionObserver' in window)) return;
+    this.watcher = new IntersectionObserver((entries, watcher) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        watcher.unobserve(target);
+        const found = this.address(target);
+        if (found) this.prefetch(found.url).catch(() => {});
+      }
+    }, { rootMargin: '25%' });
+    for (const link of this.container.querySelectorAll('a[data-depth-expand]')) this.watcher.observe(link);
+  }
 
   /** The address behind a link we should handle, or null to leave it to the browser. */
   private address(target: EventTarget | null): { url: URL; link: HTMLAnchorElement } | null {
@@ -214,9 +256,14 @@ export class DepthPages {
     try {
       const play = trip.play ?? (typeof this.play === 'function' ? this.play(from, trip.url) : this.play);
       if (play) {
-        if (trip.picture) await this.expand(trip.picture, arrive, () => page);
-        // The picture's name is only known once the page is here, so cover first and settle the name on arrival.
-        await this.cover(arrive, () => page!, commit);
+        const picture = trip.picture && this.growable(trip.picture) ? trip.picture : null;
+        const soon = picture && await Promise.race([arrive.then(() => true), new Promise<false>((r) => setTimeout(r, 120, false))]);
+        if (picture && soon && page!.scene) await this.open(picture, page!.scene, commit);
+        else {
+          if (picture) await this.expand(picture, arrive, () => page); // still loading: grow first, so the click is answered
+          // The picture's name is only known once the page is here, so cover first and settle the name on arrival.
+          await this.cover(arrive, () => page!, commit);
+        }
         await arrive;
       } else {
         await arrive;
@@ -237,35 +284,78 @@ export class DepthPages {
     if (next && bare(next.url) !== bare(this.url)) await this.travel(next);
   }
 
-  /**
-   * Grow the picture in a link until it fills the screen, then hand over to the same picture on the canvas, so the
-   * effect starts from it. The picture in the link should be the one the next page has.
-   */
-  private async expand(picture: HTMLImageElement, arrive: Promise<void>, page: () => Page | undefined): Promise<void> {
+  private growable(picture: HTMLImageElement): boolean {
     const calm = this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const box = picture.getBoundingClientRect();
-    if (calm || !this.stage.supported || !box.width || !box.height || !picture.complete || !picture.naturalWidth) return;
+    return !calm && this.stage.supported && this.stage.current !== null && box.width > 0 && box.height > 0 && picture.complete && picture.naturalWidth > 0;
+  }
+
+  /**
+   * Play the effect inside the picture of a link while it grows to the full screen. The canvas itself takes the place
+   * of the picture. The old page stays around it until it is covered, and the new page is swapped in at the end.
+   */
+  private async open(picture: HTMLImageElement, scene: NonNullable<Page['scene']>, commit: () => void): Promise<void> {
+    const { stage } = this;
+    const { canvas } = stage;
+    const box = picture.getBoundingClientRect();
+    const css = canvas.style.cssText;
+    const aim = scene.source.focus ?? [0.5, 0.5];
+    const own = getComputedStyle(picture).objectPosition.split(' ').map((v) => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5));
+    const at = (t: number) => {
+      const e = grow(t);
+      const [w, h] = [canvas.offsetWidth, canvas.offsetHeight];
+      return {
+        x: lerp(box.left, 0, e), y: lerp(box.top, 0, e), width: lerp(box.width, w, e), height: lerp(box.height, h, e),
+        focus: [lerp(own[0] ?? 0.5, aim[0], e), lerp(own[1] ?? 0.5, aim[1], e)] as const,
+      };
+    };
+    const fit = (g: ReturnType<typeof at>) => { canvas.style.transform = `translate(${g.x}px, ${g.y}px) scale(${g.width / canvas.offsetWidth}, ${g.height / canvas.offsetHeight})`; };
+
+    // The canvas leaves its place behind the page, so a still of the old picture stays there.
+    stage.show(stage.current!);
+    const under = still(canvas, getComputedStyle(canvas).zIndex);
+    Object.assign(under.style, place(canvas.getBoundingClientRect()));
+    canvas.before(under);
+    const old = this.container;
+    stage.setContent(null);
+    try {
+      let drawn = at(0);
+      stage.setShape(drawn);
+      stage.show(scene.id);
+      canvas.style.transformOrigin = '0 0';
+      canvas.style.zIndex = TOP;
+      fit(drawn);
+      const speed = this.options.expandSeconds ? stage.get().seconds / this.options.expandSeconds : 1;
+      // Each frame is drawn for one size and then put there, so the two never disagree.
+      await stage.go(scene.id, { replay: true, speed, onFrame: (t) => { fit(drawn); drawn = at(t); stage.setShape(drawn); } });
+    } finally {
+      stage.setShape(null);
+      canvas.style.cssText = css;
+      under.remove();
+      stage.setContent(old);
+    }
+    // The picture is at rest now. A still of it covers the swap and fades, so only the text appears.
+    stage.show(scene.id);
+    const over = still(canvas, TOP);
+    Object.assign(over.style, place(canvas.getBoundingClientRect()));
+    document.body.append(over);
+    try { commit(); } finally { lift(over, 450); }
+  }
+
+  /** For a page that is still loading: grow a copy of the picture, then hand over to the same picture on the canvas. */
+  private async expand(picture: HTMLImageElement, arrive: Promise<void>, page: () => Page | undefined): Promise<void> {
+    const box = picture.getBoundingClientRect();
     const screen = this.stage.canvas.getBoundingClientRect();
-    const place = (b: DOMRect) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
     const { objectPosition } = getComputedStyle(picture);
-    // A canvas, not a second <img>: Firefox can leave an image out of a frame while it decodes a larger size.
-    const copy = document.createElement('canvas');
-    const fit = Math.min(1, 2560 / Math.max(picture.naturalWidth, picture.naturalHeight));
-    copy.width = Math.max(1, Math.round(picture.naturalWidth * fit));
-    copy.height = Math.max(1, Math.round(picture.naturalHeight * fit));
-    copy.getContext('2d')?.drawImage(picture, 0, 0, copy.width, copy.height);
-    copy.setAttribute('aria-hidden', 'true');
-    copy.setAttribute('data-depth-map-transition', '');
-    copy.style.cssText = 'position:fixed;margin:0;padding:0;border:0;max-width:none;max-height:none;object-fit:cover;pointer-events:none;z-index:2147483000';
+    const copy = still(picture, TOP); // a canvas, because an <img> can miss a frame while it decodes a larger size
     Object.assign(copy.style, place(screen), { objectPosition });
-    const duration = (this.options.expandSeconds ?? 0.9) * 1000;
-    const easing = 'cubic-bezier(.76, 0, .18, 1)';
+    const duration = 900;
     const old = this.container;
     let handed = false;
     try {
       document.body.append(copy);
       const start = performance.now();
-      const growing = copy.animate([place(box), place(screen)], { duration, easing });
+      const growing = copy.animate([place(box), place(screen)], { duration, easing: 'cubic-bezier(.76, 0, .18, 1)' });
       // The next page may crop the picture around another point: move there as soon as that is known.
       const aimed = arrive.then(() => {
         const [x, y] = page()?.scene?.source.focus ?? [0.5, 0.5];
@@ -280,14 +370,8 @@ export class DepthPages {
         handed = true;
       }
     } finally {
-      if (handed) {
-        // Safari does not refresh a canvas that is fully covered, so fade over the first frames instead of cutting.
-        const gone = () => copy.remove();
-        copy.animate([{ opacity: 0.99 }, { opacity: 0.9, offset: 0.4 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished.then(gone, gone);
-      } else {
-        copy.remove();
-        old.style.visibility = '';
-      }
+      if (handed) lift(copy, 180);
+      else { copy.remove(); old.style.visibility = ''; }
     }
   }
 
@@ -311,6 +395,7 @@ export class DepthPages {
     document.title = page.title;
     if (page.lang) document.documentElement.lang = page.lang;
     this.current();
+    this.watch();
     this.scroll(url, trip.scroll);
     this.stage.setContent(this.container);
     if (!this.container.hasAttribute('tabindex')) this.container.tabIndex = -1;

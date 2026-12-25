@@ -43,6 +43,12 @@ export interface GoOptions {
     /** Runs on every drawn frame with the progress, 0 to 1. */
     onFrame?: (progress: number, state: FrameState) => void;
 }
+/** A size to draw for that is not the size of the canvas. */
+export interface Shape {
+    width: number;
+    height: number;
+    focus?: readonly [number, number];
+}
 export declare class DepthTransition {
     readonly canvas: HTMLCanvasElement;
     /** False when the browser has no WebGL 2. Scenes still switch, as plain pictures without the effect. */
@@ -63,6 +69,7 @@ export declare class DepthTransition {
     private quality;
     private shown;
     private state;
+    private shape;
     private frame;
     private ticker;
     private stop;
@@ -92,6 +99,12 @@ export declare class DepthTransition {
     /** Change settings at any time, also in the middle of a transition. */
     set(settings: Partial<Settings>): void;
     get(): Settings;
+    /**
+     * Draw as if the canvas had this size in CSS pixels, while it keeps its real one. Stretch the canvas to that size
+     * with a CSS transform and the picture is cropped and undistorted at every size, without new buffers. That is how
+     * a picture grows from a frame to the full screen. Takes effect with the next frame. Null turns it off.
+     */
+    setShape(shape: Shape | null): void;
     /** The shape repeated in the ring. Pass an image or canvas with a transparent background for a logo. */
     setMark(mark: Mark): void;
     /** Point the effect at the page content that should blur and zoom with the picture. */

@@ -22,7 +22,7 @@ export interface PagesOptions extends Omit<Options, 'content'> {
     play?: boolean | ((from: URL, to: URL) => boolean);
     /** Fetch a page when the pointer or the focus reaches its link. Default true. */
     prefetch?: boolean;
-    /** Seconds a picture takes to fill the screen when its link has `data-depth-expand`. Default 0.9. */
+    /** Seconds the effect takes while the picture of a `data-depth-expand` link grows. Default: as long as every other transition. */
     expandSeconds?: number;
     /** How many pictures stay loaded. Default 6. */
     keep?: number;
@@ -52,6 +52,7 @@ export declare class DepthPages {
     private trip;
     private next;
     private timer;
+    private watcher;
     constructor(options?: PagesOptions);
     private begin;
     /** True while a page change is under way. */
@@ -64,6 +65,8 @@ export declare class DepthPages {
     prefetch(to: string | URL): Promise<void>;
     /** Stop catching links and free everything. The page stays as it is. */
     destroy(): void;
+    /** Get the page behind a growing picture as it comes into view, so the effect can start with the click. */
+    private watch;
     /** The address behind a link we should handle, or null to leave it to the browser. */
     private address;
     private readonly click;
@@ -73,10 +76,13 @@ export declare class DepthPages {
     private readonly remember;
     private readonly scrolled;
     private travel;
+    private growable;
     /**
-     * Grow the picture in a link until it fills the screen, then hand over to the same picture on the canvas, so the
-     * effect starts from it. The picture in the link should be the one the next page has.
+     * Play the effect inside the picture of a link while it grows to the full screen. The canvas itself takes the place
+     * of the picture. The old page stays around it until it is covered, and the new page is swapped in at the end.
      */
+    private open;
+    /** For a page that is still loading: grow a copy of the picture, then hand over to the same picture on the canvas. */
     private expand;
     /** Play the effect towards a page that may still be loading. */
     private cover;

@@ -115,7 +115,7 @@ What it takes care of:
 - **Everything else stays normal:** new tabs, downloads, other sites, links inside a page, missing pages, and visitors without JavaScript.
 - **Accessibility:** focus moves to the new content, the new title is announced, and "reduce motion" is respected.
 
-On a link, `data-depth-play="false"` skips the effect and `data-depth-ignore` leaves the link to the browser. With `data-depth-expand`, the picture inside the link first grows to fill the screen, and then the effect plays into the next page: `<a href="road.html" data-depth-expand><img src="road.jpg" alt=""></a>`. Use the picture that the next page has. `expandSeconds` sets how long the growing takes. A clip goes in `data-depth-video`. Two pages may share a picture. Scripts inside the part that changes do not run when it is swapped in, so start them in `onEnter`.
+On a link, `data-depth-play="false"` skips the effect and `data-depth-ignore` leaves the link to the browser. With `data-depth-expand`, the picture inside the link grows to fill the screen while the effect plays inside it, and becomes the next page: `<a href="road.html" data-depth-expand><img src="road.jpg" alt=""></a>`. Use the picture that the next page has. `expandSeconds` sets how long that takes, and the page behind the link is fetched when the picture comes into view. A clip goes in `data-depth-video`. Two pages may share a picture. Scripts inside the part that changes do not run when it is swapped in, so start them in `onEnter`.
 
 ## React
 

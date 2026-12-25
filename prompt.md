@@ -114,7 +114,7 @@ Use `depth-map-transition/pages`. Do not write your own fetch and swap code.
 4. Move code that sets up page content (sliders, forms, analytics page views) into `onEnter`, and its clean-up into `onLeave`. Scripts inside the swapped element do not run.
 5. Put the background colour on `html`, so it does not cover the canvas.
 
-Links stay plain `<a href>`. Leave out a link with `data-depth-ignore`, for example logout or a page with a different layout. For a link that shows the next page's picture, add `data-depth-expand` to the `<a>`: its `<img>` grows to full screen before the effect plays. To offer an on and off switch, set `pages.play`. A page without the container, a non-HTML answer or a network error becomes a normal page load.
+Links stay plain `<a href>`. Leave out a link with `data-depth-ignore`, for example logout or a page with a different layout. For a link that shows the next page's picture, add `data-depth-expand` to the `<a>`: its `<img>` grows to full screen while the effect plays inside it. To offer an on and off switch, set `pages.play`. A page without the container, a non-HTML answer or a network error becomes a normal page load.
 
 `demo/site/` is a working example. Do **not** use this in Next.js or another client-side router: they own the links there.
 
