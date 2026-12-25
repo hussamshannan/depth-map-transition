@@ -1,4 +1,4 @@
-import { startPages } from '../../dist/pages.js';
+import { startPages } from '../../dist/pages.js?v=0.4.0';
 
 // This is the whole setup. Each page names its own picture on its <main> element.
 const pages = startPages();

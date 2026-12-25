@@ -22,6 +22,8 @@ export interface PagesOptions extends Omit<Options, 'content'> {
     play?: boolean | ((from: URL, to: URL) => boolean);
     /** Fetch a page when the pointer or the focus reaches its link. Default true. */
     prefetch?: boolean;
+    /** Seconds a picture takes to fill the screen when its link has `data-depth-expand`. Default 0.9. */
+    expandSeconds?: number;
     /** How many pictures stay loaded. Default 6. */
     keep?: number;
     mark?: Mark;
@@ -71,6 +73,11 @@ export declare class DepthPages {
     private readonly remember;
     private readonly scrolled;
     private travel;
+    /**
+     * Grow the picture in a link until it fills the screen, then hand over to the same picture on the canvas, so the
+     * effect starts from it. The picture in the link should be the one the next page has.
+     */
+    private expand;
     /** Play the effect towards a page that may still be loading. */
     private cover;
     private commit;

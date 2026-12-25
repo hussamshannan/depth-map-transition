@@ -7,8 +7,8 @@
 <meta name="description" content="What happens between a click and the next page.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.3.0">
-<script type="module" src="site.js?v=0.3.0"></script>
+<link rel="stylesheet" href="site.css?v=0.4.0">
+<script type="module" src="site.js?v=0.4.0"></script>
 </head>
 <body>
 <header>
@@ -26,7 +26,7 @@
       <p>A click starts the effect at once and fetches the next page at the same moment. If the page is slow, the picture stays covered and the colours keep moving until it arrives. At the cut the new text is swapped in, the address and the title change, and the picture clears.</p>
       <p>A page needs one thing: a main element that says which picture and which depth map it has. Links stay ordinary links, so search engines, new tabs and visitors without JavaScript all get normal pages.</p>
     </div>
-    <a class="go" href="./"><img src="../media/coast.jpg" alt="" loading="lazy"><span>Back to the coast</span></a>
+    <a class="go" data-depth-expand href="./"><img src="../media/coast.jpg" alt="" loading="lazy"><span>Back to the coast</span></a>
     <small>Sample text. Photo: Anubhav Saxena, Unsplash.</small>
   </article>
 </main>

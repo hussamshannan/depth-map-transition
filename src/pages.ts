@@ -25,6 +25,8 @@ export interface PagesOptions extends Omit<Options, 'content'> {
   play?: boolean | ((from: URL, to: URL) => boolean);
   /** Fetch a page when the pointer or the focus reaches its link. Default true. */
   prefetch?: boolean;
+  /** Seconds a picture takes to fill the screen when its link has `data-depth-expand`. Default 0.9. */
+  expandSeconds?: number;
   /** How many pictures stay loaded. Default 6. */
   keep?: number;
   mark?: Mark;
@@ -37,7 +39,7 @@ export interface PagesOptions extends Omit<Options, 'content'> {
 }
 
 interface Page { url: URL; title: string; lang: string; container: HTMLElement; scene: { id: string; source: Scene } | null; styles: string[] }
-interface Trip { url: URL; push: boolean; scroll: number | null; play?: boolean }
+interface Trip { url: URL; push: boolean; scroll: number | null; play?: boolean; picture?: HTMLImageElement | null }
 
 const bare = (url: URL) => url.origin + url.pathname + url.search;
 
@@ -164,7 +166,8 @@ export class DepthPages {
     event.preventDefault();
     if (bare(found.url) === bare(this.url) && !this.trip) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const own = found.link.getAttribute('data-depth-play');
-    void this.travel({ url: found.url, push: true, scroll: null, play: own === null ? undefined : own !== 'false' });
+    const picture = found.link.hasAttribute('data-depth-expand') ? found.link.querySelector('img') : null;
+    void this.travel({ url: found.url, push: true, scroll: null, play: own === null ? undefined : own !== 'false', picture });
   };
 
   private readonly near = (event: Event) => {
@@ -211,6 +214,7 @@ export class DepthPages {
     try {
       const play = trip.play ?? (typeof this.play === 'function' ? this.play(from, trip.url) : this.play);
       if (play) {
+        if (trip.picture) await this.expand(trip.picture, arrive, () => page);
         // The picture's name is only known once the page is here, so cover first and settle the name on arrival.
         await this.cover(arrive, () => page!, commit);
         await arrive;
@@ -231,6 +235,60 @@ export class DepthPages {
     this.next = null;
     if (!next) this.remember();
     if (next && bare(next.url) !== bare(this.url)) await this.travel(next);
+  }
+
+  /**
+   * Grow the picture in a link until it fills the screen, then hand over to the same picture on the canvas, so the
+   * effect starts from it. The picture in the link should be the one the next page has.
+   */
+  private async expand(picture: HTMLImageElement, arrive: Promise<void>, page: () => Page | undefined): Promise<void> {
+    const calm = this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const box = picture.getBoundingClientRect();
+    if (calm || !this.stage.supported || !box.width || !box.height || !picture.complete || !picture.naturalWidth) return;
+    const screen = this.stage.canvas.getBoundingClientRect();
+    const place = (b: DOMRect) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+    const { objectPosition } = getComputedStyle(picture);
+    // A canvas, not a second <img>: Firefox can leave an image out of a frame while it decodes a larger size.
+    const copy = document.createElement('canvas');
+    const fit = Math.min(1, 2560 / Math.max(picture.naturalWidth, picture.naturalHeight));
+    copy.width = Math.max(1, Math.round(picture.naturalWidth * fit));
+    copy.height = Math.max(1, Math.round(picture.naturalHeight * fit));
+    copy.getContext('2d')?.drawImage(picture, 0, 0, copy.width, copy.height);
+    copy.setAttribute('aria-hidden', 'true');
+    copy.setAttribute('data-depth-map-transition', '');
+    copy.style.cssText = 'position:fixed;margin:0;padding:0;border:0;max-width:none;max-height:none;object-fit:cover;pointer-events:none;z-index:2147483000';
+    Object.assign(copy.style, place(screen), { objectPosition });
+    const duration = (this.options.expandSeconds ?? 0.9) * 1000;
+    const easing = 'cubic-bezier(.76, 0, .18, 1)';
+    const old = this.container;
+    let handed = false;
+    try {
+      document.body.append(copy);
+      const start = performance.now();
+      const growing = copy.animate([place(box), place(screen)], { duration, easing });
+      // The next page may crop the picture around another point: move there as soon as that is known.
+      const aimed = arrive.then(() => {
+        const [x, y] = page()?.scene?.source.focus ?? [0.5, 0.5];
+        copy.style.objectPosition = `${x * 100}% ${y * 100}%`;
+        return copy.animate([{ objectPosition }, { objectPosition: copy.style.objectPosition }], { duration: Math.max(200, duration - (performance.now() - start)), easing: 'ease-in-out' }).finished;
+      });
+      await Promise.all([growing.finished, aimed]);
+      const scene = page()?.scene;
+      if (scene) {
+        old.style.visibility = 'hidden'; // it is replaced at the cut
+        this.stage.show(scene.id);
+        handed = true;
+      }
+    } finally {
+      if (handed) {
+        // Safari does not refresh a canvas that is fully covered, so fade over the first frames instead of cutting.
+        const gone = () => copy.remove();
+        copy.animate([{ opacity: 0.99 }, { opacity: 0.9, offset: 0.4 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished.then(gone, gone);
+      } else {
+        copy.remove();
+        old.style.visibility = '';
+      }
+    }
   }
 
   /** Play the effect towards a page that may still be loading. */
