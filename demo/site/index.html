@@ -5,22 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leave the shore | depth-map-transition</title>
 <meta name="description" content="The headland, just before the weather turned.">
-<link rel="stylesheet" href="site.css?v=0.2.0">
-<script type="module" src="site.js?v=0.2.0"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css?v=0.3.0">
+<script type="module" src="site.js?v=0.3.0"></script>
 </head>
 <body>
 <header>
-  <nav aria-label="Pages"><a href="./" aria-current="page">Coast</a><a href="road.html">Road</a><a href="tide.html">Tide</a><a href="about.html">How it works</a></nav>
+  <a class="name" href="../" data-depth-ignore>Depth map transition</a>
   <label class="play" hidden><input type="checkbox" checked> Play the effect between pages</label>
+  <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
+<nav aria-label="Pages"><a href="./" aria-current="page">Coast</a><a href="road.html">Road</a><a href="tide.html">Tide</a><a href="about.html">About</a></nav>
 
 <main data-depth-page data-depth-image="../media/coast.jpg" data-depth-map="../media/coast.depth.jpg" data-depth-focus="0.72 0.5">
-  <section class="hero"><h1>Leave the shore</h1><p>The headland, just before the weather turned.</p></section>
-  <article>
-    <p>The path runs along the edge of the cliff and never quite decides whether it belongs to the land or the water. By noon the wind had made up its mind, and everyone else had gone home.</p>
-    <p>Every page here is its own HTML file with its own address. Follow a link and look at the address bar: it changes, the title changes, and the browser never reloads. The picture behind the text stays alive the whole time.</p>
-    <p><a class="go" href="road.html">Take the road inland</a></p>
-    <small>Sample text. Photo: Anubhav Saxena, Unsplash. <a href="../">All settings</a> · <a href="https://github.com/hussamshannan/depth-map-transition">Code</a></small>
+  <section class="hero"><h1>Leave the shore</h1></section>
+  <article style="--low: #ecd6c4; --high: #dde2dc">
+    <p class="lead">The headland, just before the weather turned.</p>
+    <div class="text">
+      <p>The path runs along the edge of the cliff and never quite decides whether it belongs to the land or the water. By noon the wind had made up its mind, and everyone else had gone home.</p>
+      <p>Every page here is its own HTML file with its own address. Follow a link and look at the address bar: it changes, the title changes, and the browser never reloads. The picture behind the text stays alive the whole time.</p>
+    </div>
+    <a class="go" href="road.html"><img src="../media/road.jpg" alt="" loading="lazy"><span>Take the road inland</span></a>
+    <small>Sample text. Photo: Anubhav Saxena, Unsplash.</small>
   </article>
 </main>
 </body>

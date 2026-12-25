@@ -5,32 +5,57 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>depth-map-transition demo</title>
 <meta name="description" content="Page transitions that move through depth: a WebGL effect for photos and video. Try it, tweak it and add your own images.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=0.2.0">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css?v=0.3.0">
 <script type="importmap">{ "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
 </head>
-<body>
-<canvas id="stage" aria-label="Full-screen picture. Click for the next page."></canvas>
-<nav id="nav" aria-label="Pages"></nav>
-<main id="page"><h1></h1></main>
+<body class="loading">
+<div id="room" aria-hidden="true"></div>
+<p id="load" role="status"></p>
+
+<div id="film">
+  <canvas id="stage" aria-label="The picture"></canvas>
+  <main id="page"><h1></h1></main>
+</div>
+<div id="hover" aria-hidden="true"></div>
+
+<header>
+  <strong>Depth map transition</strong>
+  <p>A page transition through the depth of a photo.<br><span class="fine">Scroll, drag the ruler or click the picture.</span><span class="touch">Swipe, drag the ruler or tap the picture.</span></p>
+  <div class="menu">
+    <button id="tweak" aria-expanded="false" aria-controls="panel">Tweak</button>
+    <label class="file"><span id="addText">Add images</span><input type="file" id="add" accept="image/*,video/mp4" multiple></label>
+    <a href="site/">Page demo</a>
+    <a href="https://github.com/hussamshannan/depth-map-transition">Code</a>
+  </div>
+</header>
+
+<div id="ruler">
+  <canvas id="ticks" aria-hidden="true"></canvas>
+  <input id="scrub" type="range" min="0" max="94" step="0.05" value="0" aria-label="Move through the pictures, frame by frame">
+  <nav id="nav" aria-label="Pictures"></nav>
+</div>
+
+<footer>
+  <small id="note" role="status"></small>
+  <div class="acts">
+    <button id="next">Next</button>
+    <button id="slow" aria-pressed="false">Slow motion</button>
+    <button id="full">Full screen</button>
+  </div>
+  <output id="frame"></output>
+</footer>
 
 <aside id="panel" aria-label="Tweak the effect" hidden>
   <div class="acts">
     <button id="reset">Reset</button>
     <button id="first" title="The depth curve used in the first version">First version</button>
     <button id="copy">Copy settings</button>
+    <button id="close">Close</button>
   </div>
   <div id="rows"></div>
 </aside>
-
-<div class="bar">
-  <button id="next">Next page</button>
-  <label class="file"><span id="addText">Add images</span><input type="file" id="add" accept="image/*,video/mp4" multiple></label>
-  <button id="slow" aria-pressed="false">Slow motion</button>
-  <button id="tweak" aria-expanded="false" aria-controls="panel">Tweak</button>
-  <label class="scrub">Scrub <input id="scrub" type="range" min="0" max="47" step="0.05" value="0" aria-label="Scrub through the transition, in frames"><output id="frame">0 / 47</output></label>
-  <div class="foot"><small id="note" role="status"></small><a href="site/">Multi-page site</a><a href="https://github.com/hussamshannan/depth-map-transition">Get the code</a></div>
-</div>
-<script type="module" src="demo.js?v=0.2.0"></script>
+<script type="module" src="demo.js?v=0.3.0"></script>
 </body>
 </html>

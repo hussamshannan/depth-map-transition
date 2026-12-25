@@ -374,7 +374,8 @@ export class DepthTransition {
             const box = this.canvas.getBoundingClientRect(); // zoom around the middle of the picture, not of the element
             if (!el.style.transform) {
                 const own = el.getBoundingClientRect();
-                el.style.transformOrigin = `${box.left + box.width / 2 - own.left}px ${box.top + box.height / 2 - own.top}px`;
+                const scaled = own.width / el.offsetWidth || 1; // the page may have scaled the element already
+                el.style.transformOrigin = `${(box.left + box.width / 2 - own.left) / scaled}px ${(box.top + box.height / 2 - own.top) / scaled}px`;
             }
             el.style.transform = `scale(${state.scale.toFixed(4)})`;
         }

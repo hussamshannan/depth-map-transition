@@ -1,4 +1,4 @@
-import { CUT, DEFAULTS, DepthTransition, PALETTES } from '../dist/index.js?v=0.2.0';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.3.0';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,47 +22,262 @@ try { stage.set(saved.settings ?? {}); } catch { /* an old or broken save: keep 
 if (mark !== 'bar') stage.setMark(mark);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ settings: stage.get(), mark })); } catch { /* private window */ } };
 
-const FRAMES = 47; // the original is 47 frames long, so the slider counts in frames
-const place = (progress) => { $('scrub').value = progress * FRAMES; $('frame').textContent = `${Math.round(progress * FRAMES)} / ${FRAMES}`; };
+const FRAMES = 47; // the original is 47 frames long, so the ruler counts in frames
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let head = 0; // where we are on the ruler: 0 is the first picture, 1 the second, 1.36 the cut after it
 let slow = false;
 let timer = 0;
-let from = 0; // the pair that the slider and the panel replay
-let to = 1;
+
+const shown = () => Math.max(0, pages.findIndex((p) => p.id === stage.current));
+const hold = (n, low, high) => Math.min(high, Math.max(low, n));
 
 function render(i) {
   const page = pages[i];
-  document.querySelector('h1').textContent = page.title;
-  note(page.by ? `Photo: ${page.by}, Unsplash` : 'Your file. It stays in this browser.');
-  [...$('nav').children].forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  if (document.querySelector('h1').textContent !== page.title) document.querySelector('h1').textContent = page.title;
+  const text = page.by ? `Photo: ${page.by}, Unsplash` : 'Your file. It stays in this browser.';
+  if ($('note').textContent !== text) note(text);
+  [...$('nav').children].forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+}
+/** Everything around the picture follows it: the ruler, the counter and the light in the room. */
+function place(progress, state) {
+  $('scrub').value = head * FRAMES;
+  $('scrub').setAttribute('aria-valuetext', `${pages[shown()].name}, frame ${Math.round(progress * FRAMES)} of ${FRAMES}`);
+  $('frame').textContent = `Frame ${Math.round(progress * FRAMES)} of ${FRAMES}`;
+  light(state);
+  drawRuler();
+  if (progress > 0 && progress < 1) $('hover').classList.remove('on');
 }
 function links() {
-  $('nav').replaceChildren(...pages.map((page, i) => Object.assign(document.createElement('button'), { textContent: page.name, onclick: () => open(i) })));
+  $('nav').replaceChildren(...pages.map((page, i) => {
+    const button = Object.assign(document.createElement('button'), { textContent: page.name, onclick: () => open(i) });
+    button.style.setProperty('--at', i / (pages.length - 1));
+    return button;
+  }));
+  $('scrub').max = (pages.length - 1) * FRAMES;
 }
-const shown = () => Math.max(0, pages.findIndex((p) => p.id === stage.current));
 
 /** This is all a site needs: load, go, and change the page in onCut. */
 async function open(i) {
-  clearTimeout(timer);
+  still();
   const now = shown();
-  if (i !== now) [from, to] = [now, i];
   await stage.load(pages[i].id, pages[i].scene);
-  return stage.go(pages[i].id, { onCut: () => render(i), onFrame: place, speed: slow ? 0.2 : 1 });
+  if (i === now) return move(i);
+  const done = await stage.go(pages[i].id, { onCut: () => render(i), onFrame: (p, state) => { head = now + (i - now) * p; place(p, state); }, speed: slow ? 0.2 : 1 });
+  if (done) move(i);
+  return done;
 }
 const next = () => open((shown() + 1) % pages.length);
 
-/* ---- Slider ---- */
-function seek(progress) {
-  stage.seek(pages[from].id, pages[to].id, progress);
-  render(progress < CUT ? from : to);
-  place(progress);
+/** Go to any place on the ruler. Between two pictures this draws that exact frame of the transition. */
+function move(to) {
+  head = hold(to, 0, pages.length - 1);
+  const i = Math.min(Math.floor(head), pages.length - 2);
+  const t = head - i;
+  const [from, into] = [pages[i].id, pages[i + 1].id];
+  if (t < 1e-4) stage.show(from);
+  else if (t > 0.9999) stage.show(into);
+  else stage.seek(from, into, t);
+  render(t < CUT ? i : i + 1);
+  place(t, t < 1e-4 || t > 0.9999 ? CLEAR : stateAt(t, stage.get()));
 }
-$('scrub').oninput = (e) => { clearTimeout(timer); seek(+e.target.value / FRAMES); };
-$('stage').onclick = $('next').onclick = next;
+
+/* ---- Scrolling and swiping move along the ruler, and let go into the nearest picture ---- */
+let aim = null;
+let way = 1;
+let loop = 0;
+let idle = 0;
+function still() { clearTimeout(timer); clearTimeout(idle); cancelAnimationFrame(loop); loop = 0; aim = null; }
+function pull(to) {
+  clearTimeout(timer);
+  const goal = hold(to, 0, pages.length - 1);
+  if (calm.matches) { // no moving pictures: a scroll changes the picture at once
+    if (Math.abs(goal - shown()) > 0.15) { open(goal > shown() ? Math.ceil(goal) : Math.floor(goal)); }
+    return;
+  }
+  if (goal !== (aim ?? head)) way = Math.sign(goal - (aim ?? head));
+  aim = goal;
+  cancelAnimationFrame(loop);
+  const step = () => { move(Math.abs(aim - head) < 5e-4 ? aim : head + (aim - head) * 0.18); loop = requestAnimationFrame(step); };
+  loop = requestAnimationFrame(step);
+}
+function release() {
+  cancelAnimationFrame(loop);
+  aim = null;
+  const t = head % 1;
+  if (t < 1e-4) { move(Math.round(head)); return; }
+  const goal = way > 0 ? (t > 0.08 ? Math.ceil(head) : Math.floor(head)) : (t < 0.92 ? Math.floor(head) : Math.ceil(head));
+  const sign = Math.sign(goal - head);
+  let last = performance.now();
+  const step = (now) => { // the rest plays at the speed it was made for
+    head += sign * (Math.max(0, now - last) / (stage.get().seconds * 1000)) * (slow ? 0.2 : 1);
+    last = now;
+    if ((goal - head) * sign <= 0) { move(goal); return; }
+    move(head);
+    loop = requestAnimationFrame(step);
+  };
+  loop = requestAnimationFrame(step);
+}
+const busy = () => stage.running || document.body.classList.contains('loading');
+addEventListener('wheel', (e) => {
+  if (e.target.closest?.('#panel') || e.ctrlKey) return;
+  e.preventDefault();
+  if (busy()) return;
+  const size = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 600 : 1);
+  pull((aim ?? head) + hold(size, -240, 240) / 1100);
+  clearTimeout(idle);
+  if (!calm.matches) idle = setTimeout(release, 160);
+}, { passive: false });
+
+let touch = null;
+let swiped = false;
+$('stage').onpointerdown = (e) => {
+  swiped = false;
+  if (e.pointerType === 'mouse' || busy()) return;
+  still();
+  touch = { x: e.clientX, y: e.clientY, head };
+  $('stage').setPointerCapture(e.pointerId);
+};
+$('stage').onpointermove = (e) => {
+  if (!touch) return;
+  const [dx, dy] = [touch.x - e.clientX, touch.y - e.clientY];
+  if (!swiped && Math.hypot(dx, dy) < 10) return;
+  swiped = true;
+  pull(touch.head + (Math.abs(dy) > Math.abs(dx) ? dy / innerHeight : dx / innerWidth) * 1.3);
+};
+$('stage').onpointerup = $('stage').onpointercancel = () => { if (touch && swiped && !calm.matches) release(); touch = null; };
+$('scrub').oninput = (e) => { still(); move(+e.target.value / FRAMES); };
+$('scrub').onkeydown = (e) => { // the arrow keys go one frame at a time
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  still();
+  move((Math.round(head * FRAMES) + step) / FRAMES);
+};
+
+/* ---- The ruler ---- */
+const ruler = $('ticks').getContext('2d');
+function drawRuler() {
+  const { clientWidth: w, clientHeight: h } = $('ticks');
+  const dpr = Math.min(3, devicePixelRatio || 1);
+  if ($('ticks').width !== Math.round(w * dpr) || $('ticks').height !== Math.round(h * dpr)) { $('ticks').width = Math.round(w * dpr); $('ticks').height = Math.round(h * dpr); }
+  ruler.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ruler.clearRect(0, 0, w, h);
+  ruler.fillStyle = getComputedStyle($('ruler')).color;
+  const total = (pages.length - 1) * FRAMES;
+  const every = Math.max(1, Math.ceil((5 * total) / w)); // never closer than 5 px
+  const at = head * FRAMES;
+  const tick = (frame, tall, alpha) => {
+    ruler.globalAlpha = alpha;
+    ruler.fillRect(Math.round((frame / total) * (w - 1) * dpr) / dpr, 6, 1, tall);
+  };
+  for (let p = 0; p < pages.length; p++) {
+    const start = p * FRAMES;
+    const near = (frame) => Math.exp(-((((frame - at) / total) * w / 26) ** 2));
+    tick(start, 14 + 8 * near(start), 0.55 + 0.45 * near(start));
+    if (p === pages.length - 1) break;
+    tick(start + CUT * FRAMES, 11 + 9 * near(start + 17), 0.55 + 0.45 * near(start + 17));
+    for (let f = every; f < FRAMES - every / 2; f += every) if (Math.abs(f - 17) >= every / 2) tick(start + f, 6 + 12 * near(start + f), 0.32 + 0.6 * near(start + f));
+  }
+  ruler.globalAlpha = 1;
+  ruler.fillRect(hold((at / total) * (w - 1) - 0.5, 0, w - 2), 0, 2, 28);
+}
+new ResizeObserver(() => { if (!document.body.classList.contains('loading')) drawRuler(); }).observe($('ticks'));
+
+/* ---- The light in the room: from the picture while it rests, from the effect while it plays ---- */
+const PAPER = [239, 241, 242];
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+let filling = 1; // 1 while loading: the colours fill the whole room
+function light({ wipe, cycles, incoming }) {
+  const palette = stage.get().palette.map(rgb);
+  const cover = 1 - wipe;
+  const [low, high] = pages[shown()].tint ?? [[226, 214, 214], [204, 206, 226]];
+  const stops = [];
+  for (let i = 0; i <= 12; i++) {
+    const y = i / 12;
+    const rest = y < 0.45 ? PAPER : y < 0.8 ? blend(PAPER, low, (y - 0.45) / 0.35) : blend(low, high, (y - 0.8) / 0.2);
+    const place = (((y * 0.8 + cycles * (incoming ? 0.3 : -0.3)) % 1) + 1) % 1 * 6;
+    const color = blend(palette[Math.floor(place) % 6], palette[(Math.floor(place) + 1) % 6], place % 1);
+    const rise = hold((y - 0.12) / 0.7, 0, 1);
+    stops.push(`rgb(${blend(rest, color, cover * Math.max(filling, rise * rise * (3 - 2 * rise))).map(Math.round)}) ${(y * 100).toFixed(1)}%`);
+  }
+  $('room').style.background = `linear-gradient(${stops})`;
+}
+/** Two pale colours from a picture: one from its lower part, one from its sky. */
+function tint(image) {
+  const c = Object.assign(document.createElement('canvas'), { width: 24, height: 24 });
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(image, 0, 0, 24, 24);
+  return [[12, 12], [0, 9]].map(([top, rows]) => {
+    const d = x.getImageData(0, top, 24, rows).data;
+    const sum = [0, 0, 0];
+    let weight = 1e-6;
+    for (let i = 0; i < d.length; i += 4) {
+      const most = Math.max(d[i], d[i + 1], d[i + 2]);
+      const strong = ((most - Math.min(d[i], d[i + 1], d[i + 2])) / 255) ** 1.5 * (most / 255); // vivid pixels count more
+      weight += strong;
+      for (let j = 0; j < 3; j++) sum[j] += (d[i + j] / 255) * strong;
+    }
+    const mean = sum.map((v) => v / weight);
+    const most = Math.max(...mean, 0.01);
+    return mean.map((v) => 255 * (1 - (1 - v / most) * 0.42) * 0.93);
+  });
+}
+
+/* ---- Layout: the picture is framed on the page, or fills the screen ---- */
+let full = false;
+let grow = 0.8; // the frame starts a little smaller and opens
+function layout() {
+  const [w, h] = [$('film').offsetWidth, $('film').offsetHeight];
+  const small = w <= 600;
+  const panel = !$('panel').hidden;
+  const right = panel && !small ? 320 : 0;
+  const top = document.querySelector('header').offsetHeight + (small ? 14 : h < 520 ? 4 : 30);
+  const foot = panel && small ? h * 0.46 : document.querySelector('footer').offsetHeight;
+  const room = h - top - foot - 72 - (small || h < 520 ? 8 : 26); // 72 is the ruler with its names
+  const k = Math.max(0.1, Math.min(w > h ? (h < 520 ? 0.7 : 0.56) : 0.76, room / h, (w - right - 32) / w)) * grow;
+  const [fw, fh] = [w * k, h * k];
+  const x = (w - right - fw) / 2;
+  const y = top + Math.max(0, (room - (h * k) / grow) / 2) + (fh / grow - fh) / 2;
+  const s = document.documentElement.style;
+  const edge = 16;
+  s.setProperty('--x', full ? '0px' : `${x}px`);
+  s.setProperty('--y', full ? '0px' : `${y}px`);
+  s.setProperty('--k', full ? 1 : k);
+  // On a narrow frame the ruler keeps the width of the page, so the names still fit.
+  const rw = full || fw < 420 ? w - right - edge * 2 : fw;
+  s.setProperty('--rw', `${rw}px`);
+  s.setProperty('--rx', `${(w - right - rw) / 2}px`);
+  s.setProperty('--ry', `${full ? h - foot - 74 : y + fh + 12}px`);
+  s.setProperty('--lift', `${foot + 60}px`);
+}
+addEventListener('resize', layout);
+async function screen(on) {
+  if (busy()) return;
+  still();
+  full = on;
+  head = shown();
+  document.body.classList.toggle('full', full);
+  $('full').textContent = full ? 'Close' : 'Full screen';
+  layout();
+  // The effect plays while the frame grows or shrinks, and brings back the same picture.
+  if (await stage.go(stage.current, { replay: true, onFrame: place, speed: slow ? 0.2 : 1 })) move(head);
+}
+$('full').onclick = () => screen(!full);
+$('stage').onclick = () => { if (swiped) return; if (full) next(); else screen(true); };
+$('next').onclick = next;
+addEventListener('pointermove', (e) => {
+  const on = e.pointerType === 'mouse' && e.target === $('stage') && !busy() && !loop;
+  $('hover').classList.toggle('on', on);
+  if (!on) return;
+  $('hover').textContent = full ? 'Next' : 'Full screen';
+  $('hover').style.transform = `translate(${Math.min(e.clientX, innerWidth - 100)}px, ${e.clientY}px)`;
+});
 addEventListener('keydown', (e) => {
-  if (/^(INPUT|SELECT)$/.test(e.target.tagName)) return;
-  if (e.key === 'Escape') toggle(false);
-  if (e.key === 'ArrowRight') next();
-  if (e.key === 'ArrowLeft') open((shown() + pages.length - 1) % pages.length);
+  if (e.key === 'Escape') { if (!$('panel').hidden) toggle(false); else if (full) screen(false); return; }
+  if (/^(INPUT|SELECT)$/.test(e.target.tagName) || busy()) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') open((shown() + pages.length - 1) % pages.length);
 });
 
 $('slow').onclick = (e) => { slow = !slow; e.currentTarget.setAttribute('aria-pressed', slow); };
@@ -107,11 +322,10 @@ async function changed(settings, frame, replay) {
   stage.set(settings);
   sync();
   save();
-  clearTimeout(timer);
-  if (stage.running || $('scrub').value <= 0 || $('scrub').value >= FRAMES) { from = shown(); to = (from + 1) % pages.length; }
-  await Promise.all([from, to].map((i) => stage.load(pages[i].id, pages[i].scene)));
-  seek(frame / FRAMES);
-  if (replay) timer = setTimeout(() => { stage.show(pages[from].id); render(from); open(to); }, 450);
+  still();
+  const from = Math.min(Math.floor(head), pages.length - 2);
+  move(from + frame / FRAMES);
+  if (replay) timer = setTimeout(() => { move(from); open(from + 1); }, 450);
 }
 for (const [k, , , , , , frame] of ROWS) {
   $('s-' + k).oninput = (e) => changed({ [k]: +e.target.value }, frame, false);
@@ -159,9 +373,9 @@ $('copy').onclick = async (e) => {
   try { await navigator.clipboard.writeText(`const settings = ${JSON.stringify(stage.get(), null, 2)};`); button.textContent = 'Copied'; } catch { button.textContent = 'Copy was blocked'; }
   setTimeout(() => { button.textContent = 'Copy settings'; }, 1600);
 };
-function toggle(show) { $('panel').hidden = !show; $('tweak').setAttribute('aria-expanded', show); }
+function toggle(show) { $('panel').hidden = !show; document.body.classList.toggle('tweaking', show); $('tweak').setAttribute('aria-expanded', show); layout(); if (!show) $('tweak').focus({ preventScroll: true }); }
 $('tweak').onclick = () => toggle($('panel').hidden);
-new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${document.querySelector('.bar').offsetHeight}px`)).observe(document.querySelector('.bar'));
+$('close').onclick = () => toggle(false);
 
 /* ---- Your own images, or clips made with `npx depth-map clip.mp4` ---- */
 let adding = false;
@@ -181,6 +395,7 @@ async function add(files) {
         note(`Reading the depth of image ${i + 1} of ${files.length}`);
         const depth = await estimateDepth(image, { onProgress: (got) => note(`Getting the depth model, first time only: ${Math.round(got / 1e6)} of 27 MB`) });
         page.scene = { image, depth, focus: [0.5, 0.42] };
+        page.tint = tint(image);
       }
       await stage.load(page.id, page.scene);
       pages.push(page);
@@ -196,8 +411,46 @@ addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); add([...e.dataTransfer.files]); });
 
 /* ---- Start ---- */
+const picture = (url) => new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = reject; image.src = url; });
 links();
 sync();
-await open(0);
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setTimeout(next, 900);
+layout();
+let loaded = 0;
+light({ wipe: 0, cycles: 0.4, incoming: true });
+note('');
+$('load').textContent = 'Loading';
+await Promise.all(pages.map(async (page) => {
+  const image = await picture(page.scene.image);
+  await stage.load(page.id, { ...page.scene, image });
+  page.tint = tint(image);
+  loaded++;
+  $('load').textContent = `Loading ${Math.round((loaded / pages.length) * 100)}%`;
+  light({ wipe: 0, cycles: 0.4 + loaded / 12, incoming: true });
+})).catch(() => { $('load').textContent = 'The pictures did not load. Check the connection and reload the page.'; throw new Error('pictures'); });
+
+render(0);
+layout();
+document.body.offsetWidth; // start the frame from its small size
+grow = 1;
+if (calm.matches) { filling = 0; layout(); move(0); document.body.classList.remove('loading'); }
+else {
+  // The page opens with the second half of the effect: colour first, then the picture.
+  stage.seek(pages[0].id, pages[0].id, CUT);
+  layout();
+  document.body.classList.remove('loading');
+  const begin = performance.now();
+  await new Promise((done) => {
+    const step = (now) => {
+      const p = Math.min(1, CUT + Math.max(0, now - begin) / (stage.get().seconds * 1000));
+      const state = p < 1 ? stateAt(p, stage.get()) : CLEAR;
+      stage.seek(pages[0].id, pages[0].id, p);
+      filling = 1 - state.wipe;
+      place(p < 1 ? p : 0, state);
+      if (p < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+  filling = 0;
+  if (head === 0 && !stage.running && !loop) timer = setTimeout(next, 1100);
+}
 window.stage = stage; // to try things in the console: stage.set({ blur: 90 })

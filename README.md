@@ -25,7 +25,7 @@ npm install
 npm run demo      # http://localhost:4321
 ```
 
-Move between pages, drag the slider to see any moment, change every setting with **Tweak**, try your logo in the ring, and add your own images. The [multi-page site](https://hussamshannan.github.io/depth-map-transition/demo/site/) shows the effect between real pages. An image gets its depth map in the browser, after a one-time download of the model. The code is in [`demo/`](demo), with the multi-page site in [`demo/site/`](demo/site). [`examples/basic`](examples/basic) is the smallest version, one HTML file.
+Scroll or drag the ruler to move through the effect frame by frame, click the picture to open it full screen, change every setting with **Tweak**, try your logo in the ring, and add your own images. The [multi-page site](https://hussamshannan.github.io/depth-map-transition/demo/site/) shows the effect between real pages. An image gets its depth map in the browser, after a one-time download of the model. The code is in [`demo/`](demo), with the multi-page site in [`demo/site/`](demo/site). [`examples/basic`](examples/basic) is the smallest version, one HTML file.
 
 ## Install
 
@@ -297,4 +297,4 @@ npm run demo      # builds, then serves the demo on http://localhost:4321
 - Demo photos from Unsplash: Anubhav Saxena, Alexandros Giannakakis and Joshua Earle.
 - Depth maps: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0.
 
-The code is under the [MIT licence](LICENSE). The demo photos stay under the [Unsplash licence](https://unsplash.com/license).
+The code is under the [MIT licence](LICENSE). The demo photos stay under the [Unsplash licence](https://unsplash.com/license). The demo's layout is inspired by [Ciel Rose](https://cielrose.tv).
