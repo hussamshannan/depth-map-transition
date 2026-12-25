@@ -212,7 +212,7 @@ Pass these to the constructor, to `stage.set({ … })` at any time, or to `setti
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `seconds` | `1.57` | Length of the whole transition |
+| `seconds` | `2.14` | Length of the whole transition. The original After Effects version runs 1.57 |
 | `blur` | `50` | Blur at the cut |
 | `zoom` | `0.27` | Extra zoom at the cut: 0.27 is 127% |
 | `depthCurve` | `0.65` | Below 1, middle distance behaves as if it were nearer |
@@ -256,7 +256,7 @@ In `go`, `onCut` runs exactly once, even if the transition is interrupted, so it
 
 The effect is a rebuild of an After Effects composition. Every number below was read from that project, then checked against the finished video.
 
-**The timeline.** The original is 47 frames at 30 frames per second. The cut comes after frame 17, about 0.57 seconds in. `src/timeline.ts` turns a progress from 0 to 1 into the state of the effect, with no browser code in it.
+**The timeline.** The original is 47 frames at 30 frames per second. The cut comes after frame 17, a little over a third of the way in. The default here is slower, 2.14 seconds, and `seconds: 1.57` gives the original speed. `src/timeline.ts` turns a progress from 0 to 1 into the state of the effect, with no browser code in it.
 
 | | Before the cut (17 frames) | After the cut (30 frames) |
 | --- | --- | --- |
