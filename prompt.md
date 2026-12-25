@@ -108,7 +108,7 @@ The defaults reproduce the original design. Only change them when the person ask
 
 Use `depth-map-transition/pages`. Do not write your own fetch and swap code.
 
-1. In the shared layout or in every page, give the element that changes `data-depth-page`, `data-depth-image`, `data-depth-map` and, if needed, `data-depth-focus="x y"`. For a clip, use `data-depth-video`. Paths are relative to that page.
+1. In the shared layout or in every page, give the element that changes `data-depth-page`, `data-depth-image`, `data-depth-map` and, if needed, `data-depth-focus="x y"`. For a clip, use `data-depth-video`, and keep `data-depth-image` and `data-depth-map` as its still picture for loading, reduced motion and browsers that cannot play it. Paths are relative to that page.
 2. Keep the header, footer and scripts **outside** that element.
 3. Load one module script on every page: `import { startPages } from 'depth-map-transition/pages'; startPages();`
 4. Move code that sets up page content (sliders, forms, analytics page views) into `onEnter`, and its clean-up into `onLeave`. Scripts inside the swapped element do not run.

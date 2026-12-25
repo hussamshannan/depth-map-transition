@@ -88,10 +88,32 @@ export class DepthPages {
         this.options.onEnter?.({ url: this.url, container: this.container }, null);
         if (!first)
             return;
-        await this.stage.load(first.id, first.source);
-        if (this.stage.current === null)
+        const still = first.still && `${first.id} still`;
+        if (still) {
+            await this.stage.load(still, first.still);
+            if (this.stage.current === null)
+                this.stage.show(still);
+        }
+        await this.load(first);
+        if (this.stage.current === null || this.stage.current === still)
             this.stage.show(first.id);
+        if (still && this.stage.current !== still)
+            this.stage.unload(still);
         this.used(first.id);
+    }
+    /** Load what a page shows: its video, or the still picture when a video is not possible or not wanted. */
+    async load({ id, source, still }) {
+        const calm = this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!still)
+            return this.stage.load(id, source);
+        if (calm || !this.stage.supported)
+            return this.stage.load(id, still);
+        try {
+            await this.stage.load(id, source);
+        }
+        catch {
+            await this.stage.load(id, still);
+        }
     }
     /** True while a page change is under way. */
     get running() { return this.trip !== null; }
@@ -108,7 +130,7 @@ export class DepthPages {
     async prefetch(to) {
         const page = await this.page(new URL(to, location.href));
         if (page.scene)
-            await this.stage.load(page.scene.id, page.scene.source);
+            await this.load(page.scene);
     }
     /** Stop catching links and free everything. The page stays as it is. */
     destroy() {
@@ -222,7 +244,7 @@ export class DepthPages {
         } };
         const arrive = this.page(trip.url).then(async (p) => {
             page = p;
-            await Promise.all([p.scene && this.stage.load(p.scene.id, p.scene.source), ...p.styles.map(addStyle)]);
+            await Promise.all([p.scene && this.load(p.scene), ...p.styles.map(addStyle)]);
             if (p.scene)
                 this.used(p.scene.id);
         });
@@ -453,7 +475,7 @@ export class DepthPages {
         const image = read('image');
         const depth = read('map');
         if (video)
-            return { id: `${video} ${focus ?? ''}`, source: { video, focus } };
+            return { id: `${video} ${focus ?? ''}`, source: { video, focus }, still: image && depth ? { image, depth, focus } : undefined };
         if (image && depth)
             return { id: `${image} ${focus ?? ''}`, source: { image, depth, focus } };
         return null;

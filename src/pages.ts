@@ -8,6 +8,9 @@ import { DepthTransition, bezier, type Mark, type Options, type Scene } from './
  *
  *   <main data-depth-page data-depth-image="road.jpg" data-depth-map="road.depth.jpg" data-depth-focus="0.4 0.5">
  *   <main data-depth-page data-depth-video="clip.depth.mp4">
+ *
+ * A page with a video can name a picture and its map as well. They show while the video loads, and stay when the
+ * browser cannot play it or the visitor asked for less motion.
  */
 
 export interface PageInfo {
@@ -38,7 +41,7 @@ export interface PagesOptions extends Omit<Options, 'content'> {
   onDone?: (page: PageInfo) => void;
 }
 
-interface Page { url: URL; title: string; lang: string; container: HTMLElement; scene: { id: string; source: Scene } | null; styles: string[] }
+interface Page { url: URL; title: string; lang: string; container: HTMLElement; scene: { id: string; source: Scene; still?: Scene } | null; styles: string[] }
 interface Trip { url: URL; push: boolean; scroll: number | null; play?: boolean; picture?: HTMLImageElement | null }
 
 const grow = bezier(0.42, 0, 0.1, 1); // about half open at the cut, so the picture grows through the colours
@@ -135,9 +138,23 @@ export class DepthPages {
     await null; // let the caller keep the object before its onEnter runs
     this.options.onEnter?.({ url: this.url, container: this.container }, null);
     if (!first) return;
-    await this.stage.load(first.id, first.source);
-    if (this.stage.current === null) this.stage.show(first.id);
+    const still = first.still && `${first.id} still`;
+    if (still) {
+      await this.stage.load(still, first.still!);
+      if (this.stage.current === null) this.stage.show(still);
+    }
+    await this.load(first);
+    if (this.stage.current === null || this.stage.current === still) this.stage.show(first.id);
+    if (still && this.stage.current !== still) this.stage.unload(still);
     this.used(first.id);
+  }
+
+  /** Load what a page shows: its video, or the still picture when a video is not possible or not wanted. */
+  private async load({ id, source, still }: NonNullable<Page['scene']>): Promise<void> {
+    const calm = this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still) return this.stage.load(id, source);
+    if (calm || !this.stage.supported) return this.stage.load(id, still);
+    try { await this.stage.load(id, source); } catch { await this.stage.load(id, still); }
   }
 
   /** True while a page change is under way. */
@@ -153,7 +170,7 @@ export class DepthPages {
   /** Fetch a page and its picture early. */
   async prefetch(to: string | URL): Promise<void> {
     const page = await this.page(new URL(to, location.href));
-    if (page.scene) await this.stage.load(page.scene.id, page.scene.source);
+    if (page.scene) await this.load(page.scene);
   }
 
   /** Stop catching links and free everything. The page stays as it is. */
@@ -250,7 +267,7 @@ export class DepthPages {
     const commit = () => { if (!done) { done = true; this.commit(page!, trip, from); } };
     const arrive = this.page(trip.url).then(async (p) => {
       page = p;
-      await Promise.all([p.scene && this.stage.load(p.scene.id, p.scene.source), ...p.styles.map(addStyle)]);
+      await Promise.all([p.scene && this.load(p.scene), ...p.styles.map(addStyle)]);
       if (p.scene) this.used(p.scene.id);
     });
     try {
@@ -451,7 +468,7 @@ export class DepthPages {
     const video = read('video');
     const image = read('image');
     const depth = read('map');
-    if (video) return { id: `${video} ${focus ?? ''}`, source: { video, focus } };
+    if (video) return { id: `${video} ${focus ?? ''}`, source: { video, focus }, still: image && depth ? { image, depth, focus } : undefined };
     if (image && depth) return { id: `${image} ${focus ?? ''}`, source: { image, depth, focus } };
     return null;
   }

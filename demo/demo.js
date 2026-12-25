@@ -1,4 +1,4 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.5.2';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, stateAt } from '../dist/index.js?v=0.6.0';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,7 +9,10 @@ const pages = [
   { id: 'coast', name: 'Coast', title: 'Leave the shore', by: 'Anubhav Saxena', scene: { image: 'media/coast.jpg', depth: 'media/coast.depth.jpg', focus: [0.72, 0.5] } },
   { id: 'curve', name: 'Curve', title: 'Follow the curve', by: 'Parrish Freeman', scene: { image: 'media/curve.jpg', depth: 'media/curve.depth.jpg', focus: [0.6, 0.5] } },
   { id: 'dome', name: 'Dome', title: 'Look up', by: 'Chris Reyem', scene: { image: 'media/dome.jpg', depth: 'media/dome.depth.jpg', focus: [0.5, 0.55] } },
+  { id: 'water', name: 'Water', title: 'Half of it is water', credit: 'Video: Pexels', scene: { video: 'media/water.mp4', focus: [0.36, 0.5] }, still: { image: 'media/water.jpg', depth: 'media/water.depth.jpg', focus: [0.36, 0.5] } },
+  { id: 'canopy', name: 'Canopy', title: 'Under the canopy', credit: 'Video: Pexels', scene: { video: 'media/canopy.mp4', focus: [0.55, 0.5] }, still: { image: 'media/canopy.jpg', depth: 'media/canopy.depth.jpg', focus: [0.55, 0.5] } },
 ];
+const OWN = pages.length; // pages added later are the visitor's
 
 /* ---- Settings are kept in this browser ---- */
 const KEY = 'depth-map-transition-demo';
@@ -28,6 +31,16 @@ let head = 0; // where we are on the ruler: 0 is the first picture, 1 the second
 let slow = false;
 let timer = 0;
 
+/** How many pages from the start are loaded: the videos arrive after the photos. */
+const ready = () => { const i = pages.findIndex((p) => !stage.has(p.id)); return i < 0 ? pages.length : i; };
+/** Load a page once. A video that cannot play, or is not wanted, becomes its still picture. */
+function load(page) {
+  page.job ??= (async () => {
+    if (page.still && (calm.matches || !stage.supported)) return stage.load(page.id, page.still);
+    try { await stage.load(page.id, page.scene); } catch (error) { if (!page.still) throw error; await stage.load(page.id, page.still); }
+  })();
+  return page.job;
+}
 const shown = () => Math.max(0, pages.findIndex((p) => p.id === stage.current));
 const hold = (n, low, high) => Math.min(high, Math.max(low, n));
 
@@ -35,7 +48,7 @@ function render(i) {
   const page = pages[i];
   if (document.querySelector('h1').textContent !== page.title) document.querySelector('h1').textContent = page.title;
   document.querySelector('h1').classList.toggle('ink', Boolean(page.bright));
-  const text = page.by ? `Photo: ${page.by}, Unsplash` : 'Your file. It stays in this browser.';
+  const text = page.credit ?? (page.by ? `Photo: ${page.by}, Unsplash` : 'Your file. It stays in this browser.');
   if ($('note').textContent !== text) note(text);
   [...$('nav').children].forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
 }
@@ -61,7 +74,8 @@ function links() {
 async function open(i) {
   still();
   const now = shown();
-  await stage.load(pages[i].id, pages[i].scene);
+  if (!stage.has(pages[i].id)) note(`Loading ${pages[i].name}`);
+  await load(pages[i]);
   if (i === now) return move(i);
   const done = await stage.go(pages[i].id, { onCut: () => render(i), onFrame: (p, state) => { head = now + (i - now) * p; place(p, state); }, speed: slow ? 0.2 : 1 });
   if (done) move(i);
@@ -71,7 +85,7 @@ const next = () => open((shown() + 1) % pages.length);
 
 /** Go to any place on the ruler. Between two pictures this draws that exact frame of the transition. */
 function move(to) {
-  head = hold(to, 0, pages.length - 1);
+  head = hold(to, 0, ready() - 1);
   const i = Math.min(Math.floor(head), pages.length - 2);
   const t = head - i;
   const [from, into] = [pages[i].id, pages[i + 1].id];
@@ -90,7 +104,7 @@ let idle = 0;
 function still() { clearTimeout(timer); clearTimeout(idle); cancelAnimationFrame(loop); loop = 0; aim = null; }
 function pull(to) {
   clearTimeout(timer);
-  const goal = hold(to, 0, pages.length - 1);
+  const goal = hold(to, 0, ready() - 1);
   if (calm.matches) { // no moving pictures: a scroll changes the picture at once
     if (Math.abs(goal - shown()) > 0.15) { open(goal > shown() ? Math.ceil(goal) : Math.floor(goal)); }
     return;
@@ -335,7 +349,7 @@ async function changed(settings, frame, replay) {
   sync();
   save();
   still();
-  const from = Math.min(Math.floor(head), pages.length - 2);
+  const from = Math.min(Math.floor(head), ready() - 2);
   move(from + frame / FRAMES);
   if (replay) timer = setTimeout(() => { move(from); open(from + 1); }, 450);
 }
@@ -399,7 +413,7 @@ async function add(files) {
   let trouble = '';
   for (const [i, file] of [...files].entries()) {
     try {
-      const n = pages.length - 2;
+      const n = pages.length - OWN + 1;
       const page = { id: `yours-${n}`, name: `Yours ${n}`, title: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 28) };
       if (file.type.startsWith('video/')) page.scene = { video: URL.createObjectURL(file) };
       else {
@@ -410,13 +424,13 @@ async function add(files) {
         page.tint = tint(image);
         page.bright = bright(image);
       }
-      await stage.load(page.id, page.scene);
+      await load(page);
       pages.push(page);
     } catch (error) { console.error(error); trouble = `${file.name} did not work. Images need to be JPG, PNG or WebP, and videos need to come from the depth-map command.`; }
   }
   adding = false;
   $('addText').textContent = 'Add images';
-  if (pages.length > first) { links(); await open(first); }
+  if (pages.length > first) { links(); move(head); await open(first); }
   if (trouble) note(trouble);
 }
 $('add').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; add(files); };
@@ -428,19 +442,27 @@ const picture = (url) => new Promise((resolve, reject) => { const image = new Im
 links();
 sync();
 layout();
+const photos = pages.filter((page) => page.scene.image);
 let loaded = 0;
 light({ wipe: 0, cycles: 0.4, incoming: true });
 note('');
 $('load').textContent = 'Loading';
-await Promise.all(pages.map(async (page) => {
+await Promise.all(photos.map(async (page) => {
   const image = await picture(page.scene.image);
-  await stage.load(page.id, { ...page.scene, image });
+  page.scene = { ...page.scene, image };
+  await load(page);
   page.tint = tint(image);
   page.bright = bright(image);
   loaded++;
-  $('load').textContent = `Loading ${Math.round((loaded / pages.length) * 100)}%`;
+  $('load').textContent = `Loading ${Math.round((loaded / photos.length) * 100)}%`;
   light({ wipe: 0, cycles: 0.4 + loaded / 12, incoming: true });
 })).catch(() => { $('load').textContent = 'The pictures did not load. Check the connection and reload the page.'; throw new Error('pictures'); });
+
+// The videos follow while the visitor is already looking around.
+for (const page of pages) if (page.still) {
+  picture(page.still.image).then((image) => { page.tint = tint(image); page.bright = bright(image); }, () => {});
+  load(page).catch(() => note(`${page.name} did not load.`));
+}
 
 render(0);
 layout();

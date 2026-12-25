@@ -115,7 +115,7 @@ What it takes care of:
 - **Everything else stays normal:** new tabs, downloads, other sites, links inside a page, missing pages, and visitors without JavaScript.
 - **Accessibility:** focus moves to the new content, the new title is announced, and "reduce motion" is respected.
 
-On a link, `data-depth-play="false"` skips the effect and `data-depth-ignore` leaves the link to the browser. With `data-depth-expand`, the picture inside the link grows to fill the screen while the effect plays inside it, and becomes the next page: `<a href="road.html" data-depth-expand><img src="road.jpg" alt=""></a>`. Use the picture that the next page has. `expandSeconds` sets how long that takes, and the page behind the link is fetched when the picture comes into view. A clip goes in `data-depth-video`. Two pages may share a picture. Scripts inside the part that changes do not run when it is swapped in, so start them in `onEnter`.
+On a link, `data-depth-play="false"` skips the effect and `data-depth-ignore` leaves the link to the browser. With `data-depth-expand`, the picture inside the link grows to fill the screen while the effect plays inside it, and becomes the next page: `<a href="road.html" data-depth-expand><img src="road.jpg" alt=""></a>`. Use the picture that the next page has. `expandSeconds` sets how long that takes, and the page behind the link is fetched when the picture comes into view. A clip goes in `data-depth-video`. Give that page `data-depth-image` and `data-depth-map` too: the still picture shows while the video loads, and stays when the browser cannot play it or the visitor prefers reduced motion. Two pages may share a picture. Scripts inside the part that changes do not run when it is swapped in, so start them in `onEnter`.
 
 ## React
 
@@ -294,7 +294,7 @@ npm run demo      # builds, then serves the demo on http://localhost:4321
 ## Credits
 
 - The original After Effects transition is by the editor @editbymmh on Instagram.
-- Demo photos from Unsplash: Anubhav Saxena, Parrish Freeman, Chris Reyem and Pierre Châtel-Innocenti.
+- Demo photos from Unsplash: Anubhav Saxena, Parrish Freeman, Chris Reyem and Pierre Châtel-Innocenti. Demo videos from Pexels.
 - Depth maps: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0.
 
 The code is under the [MIT licence](LICENSE). The demo photos stay under the [Unsplash licence](https://unsplash.com/license). The demo's layout is inspired by [Ciel Rose](https://cielrose.tv).

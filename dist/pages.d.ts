@@ -7,6 +7,9 @@ import { DepthTransition, type Mark, type Options } from './index.js';
  *
  *   <main data-depth-page data-depth-image="road.jpg" data-depth-map="road.depth.jpg" data-depth-focus="0.4 0.5">
  *   <main data-depth-page data-depth-video="clip.depth.mp4">
+ *
+ * A page with a video can name a picture and its map as well. They show while the video loads, and stay when the
+ * browser cannot play it or the visitor asked for less motion.
  */
 export interface PageInfo {
     url: URL;
@@ -55,6 +58,8 @@ export declare class DepthPages {
     private watcher;
     constructor(options?: PagesOptions);
     private begin;
+    /** Load what a page shows: its video, or the still picture when a video is not possible or not wanted. */
+    private load;
     /** True while a page change is under way. */
     get running(): boolean;
     /** Go to another page of the site from code. */
