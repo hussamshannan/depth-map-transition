@@ -1,0 +1,7 @@
+/* The canvas sits at z-index -1, so html and body must not paint over it. */
+html { background: #15191a; }
+body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.5 system-ui, sans-serif; overflow-x: hidden; }
+nav { display: flex; gap: 24px; padding: 24px 34px; }
+nav a { color: inherit; text-shadow: 0 1px 10px #000b; }
+main { padding: 38vh 34px 0; }
+h1 { margin: 0; font-size: clamp(38px, 6vw, 72px); line-height: 1.05; letter-spacing: -.04em; font-weight: 500; text-shadow: 0 1px 14px #000c; }

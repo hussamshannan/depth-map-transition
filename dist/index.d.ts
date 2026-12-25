@@ -1,0 +1,107 @@
+import { type FrameState, type Settings } from './timeline.js';
+export { CLEAR, CUT, DEFAULTS, PALETTES, bezier, stateAt } from './timeline.js';
+export type { FrameState, Settings } from './timeline.js';
+/** A picture: a URL, or anything WebGL can upload. */
+export type Picture = string | HTMLImageElement | HTMLCanvasElement | ImageBitmap;
+export interface PhotoScene {
+    image: Picture;
+    /** Grey picture of the same shot: white is near, black is far. Any resolution. */
+    depth: Picture;
+    /** The point to keep in view when the screen crops the picture, 0 to 1 from the top left. Default [0.5, 0.5]. */
+    focus?: readonly [number, number];
+}
+export interface VideoScene {
+    /** One file with the picture on top and its depth map below, at half the height. `npx depth-map clip.mp4` makes it. */
+    video: string;
+    focus?: readonly [number, number];
+}
+export type Scene = PhotoScene | VideoScene;
+export type Mark = 'bar' | 'dot' | 'plus' | CanvasImageSource;
+export interface Options extends Partial<Settings> {
+    /** Page content that should blur and zoom together with the picture. */
+    content?: HTMLElement | null;
+    /** Upper limit for device pixel ratio. Default 2. */
+    maxPixelRatio?: number;
+    /** Follow the visitor's "reduce motion" setting and switch scenes without the effect. Default true. */
+    respectReducedMotion?: boolean;
+}
+export interface GoOptions {
+    /** Runs once at the cut, while the picture hides everything. Change the page content or the route here. */
+    onCut?: () => void;
+    /** Runs on every drawn frame with the progress, 0 to 1. */
+    onFrame?: (progress: number, state: FrameState) => void;
+}
+export declare class DepthTransition {
+    readonly canvas: HTMLCanvasElement;
+    /** False when the browser has no WebGL 2. Scenes still switch, as plain pictures without the effect. */
+    readonly supported: boolean;
+    private settings;
+    private readonly options;
+    private readonly gl;
+    private readonly scenes;
+    private readonly loading;
+    private composite;
+    private blur;
+    private targets;
+    private markTexture;
+    private markSource;
+    private readonly observer;
+    private width;
+    private height;
+    private quality;
+    private shown;
+    private state;
+    private frame;
+    private ticker;
+    private stop;
+    private dead;
+    constructor(canvas: HTMLCanvasElement, options?: Options);
+    /** The scene on screen now, or null before the first `show`. */
+    get current(): string | null;
+    get running(): boolean;
+    /** Load a scene and name it. Safe to call twice: the second call waits for the first. */
+    load(id: string, scene: Scene): Promise<void>;
+    /** Load a scene again under the same name, for example when its picture changed. */
+    replace(id: string, scene: Scene): Promise<void>;
+    /** Forget a scene and free its memory. */
+    unload(id: string): void;
+    has(id: string): boolean;
+    /** Put a loaded scene on screen with no transition. */
+    show(id: string): void;
+    /**
+     * Transition to a loaded scene. Resolves true when it finished, false when another `go`, `show` or `seek`
+     * took over. `onCut` always runs exactly once, whatever happens, so it is safe to change the route in it.
+     */
+    go(id: string, { onCut, onFrame }?: GoOptions): Promise<boolean>;
+    /** Draw one moment between two loaded scenes, from 0 to 1. Use it to tie the effect to scroll or a slider. */
+    seek(from: string, to: string, progress: number): void;
+    /** Change settings at any time, also in the middle of a transition. */
+    set(settings: Partial<Settings>): void;
+    get(): Settings;
+    /** The shape repeated in the ring. Pass an image or canvas with a transparent background for a logo. */
+    setMark(mark: Mark): void;
+    /** Point the effect at the page content that should blur and zoom with the picture. */
+    setContent(content: HTMLElement | null): void;
+    /** Stop everything and free the memory. The object cannot be used after this. */
+    destroy(): void;
+    private fetch;
+    private need;
+    /** Run only the videos that are needed now, and redraw while one of them plays. */
+    private play;
+    private assign;
+    private redraw;
+    private present;
+    private styleContent;
+    private draw;
+    private setup;
+    private readonly lost;
+    private readonly restored;
+    private compile;
+    private texture;
+    private upload;
+    private uploadMark;
+    /** Match the drawing size to the element. Returns false while the canvas has no size. */
+    private resize;
+    private freeTargets;
+    private pass;
+}

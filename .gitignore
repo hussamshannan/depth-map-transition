@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.cache/
+*.onnx
+*.log
+.DS_Store
+next-env.d.ts

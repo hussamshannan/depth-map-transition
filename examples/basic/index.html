@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>depth-map-transition: basic example</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: #15191a; color: #fff; font: 500 17px/1.5 system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  nav { position: fixed; z-index: 2; top: 0; left: 0; display: flex; padding: 16px 20px; }
+  nav button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; text-shadow: 0 1px 10px #000b; cursor: pointer; }
+  nav button[aria-current] { text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 2px; }
+  main { position: fixed; z-index: 1; left: 34px; right: 34px; bottom: 56px; text-shadow: 0 1px 14px #000c; pointer-events: none; }
+  h1 { margin: 0; font-size: clamp(38px, 6vw, 72px); line-height: 1.05; letter-spacing: -.04em; font-weight: 500; }
+  p { margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<nav aria-label="Pages"></nav>
+<main id="page"><h1></h1><p></p></main>
+<script type="module">
+  import { DepthTransition } from '../../dist/index.js';
+
+  const pages = {
+    Coast: { title: 'Leave the shore', by: 'Anubhav Saxena', image: 'media/coast.jpg', depth: 'media/coast.depth.jpg', focus: [0.72, 0.5] },
+    Road: { title: 'Two on the road', by: 'Alexandros Giannakakis', image: 'media/road.jpg', depth: 'media/road.depth.jpg', focus: [0.42, 0.5] },
+    Tide: { title: 'Wait for the tide', by: 'Joshua Earle', image: 'media/tide.jpg', depth: 'media/tide.depth.jpg', focus: [0.47, 0.5] },
+  };
+  const page = document.getElementById('page'), nav = document.querySelector('nav');
+  const stage = new DepthTransition(document.getElementById('stage'), { content: page });
+
+  // 1. the part of the page that changes
+  function render(name) {
+    page.querySelector('h1').textContent = pages[name].title;
+    page.querySelector('p').textContent = `Photo: ${pages[name].by}, Unsplash`;
+    for (const b of nav.children) b.textContent === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  }
+  // 2. load the scene, play the effect, and swap the page at the cut
+  async function go(name) {
+    await stage.load(name, pages[name]);
+    stage.go(name, { onCut: () => render(name) });
+  }
+
+  for (const name of Object.keys(pages)) {
+    const button = Object.assign(document.createElement('button'), { textContent: name });
+    button.onclick = () => go(name);
+    button.onpointerenter = () => stage.load(name, pages[name]);
+    nav.append(button);
+  }
+  await go('Coast');
+  window.stage = stage; // to try things in the console: stage.set({ blur: 90 })
+</script>
+</body>
+</html>

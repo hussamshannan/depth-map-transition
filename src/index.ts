@@ -1,0 +1,530 @@
+import { BLUR, COMPOSITE, VERTEX } from './shaders.js';
+import { CLEAR, DEFAULTS, stateAt, type FrameState, type Settings } from './timeline.js';
+
+export { CLEAR, CUT, DEFAULTS, PALETTES, bezier, stateAt } from './timeline.js';
+export type { FrameState, Settings } from './timeline.js';
+
+/** A picture: a URL, or anything WebGL can upload. */
+export type Picture = string | HTMLImageElement | HTMLCanvasElement | ImageBitmap;
+
+export interface PhotoScene {
+  image: Picture;
+  /** Grey picture of the same shot: white is near, black is far. Any resolution. */
+  depth: Picture;
+  /** The point to keep in view when the screen crops the picture, 0 to 1 from the top left. Default [0.5, 0.5]. */
+  focus?: readonly [number, number];
+}
+
+export interface VideoScene {
+  /** One file with the picture on top and its depth map below, at half the height. `npx depth-map clip.mp4` makes it. */
+  video: string;
+  focus?: readonly [number, number];
+}
+
+export type Scene = PhotoScene | VideoScene;
+export type Mark = 'bar' | 'dot' | 'plus' | CanvasImageSource;
+
+export interface Options extends Partial<Settings> {
+  /** Page content that should blur and zoom together with the picture. */
+  content?: HTMLElement | null;
+  /** Upper limit for device pixel ratio. Default 2. */
+  maxPixelRatio?: number;
+  /** Follow the visitor's "reduce motion" setting and switch scenes without the effect. Default true. */
+  respectReducedMotion?: boolean;
+}
+
+export interface GoOptions {
+  /** Runs once at the cut, while the picture hides everything. Change the page content or the route here. */
+  onCut?: () => void;
+  /** Runs on every drawn frame with the progress, 0 to 1. */
+  onFrame?: (progress: number, state: FrameState) => void;
+}
+
+interface Loaded {
+  image?: Exclude<Picture, string>;
+  depth?: Exclude<Picture, string>;
+  video?: HTMLVideoElement;
+  focus: readonly [number, number];
+  aspect: number;
+  textures?: [WebGLTexture, WebGLTexture];
+  seen: number;
+}
+
+interface Program { program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> }
+interface Target { texture: WebGLTexture; buffer: WebGLFramebuffer }
+
+const isVideo = (s: Scene): s is VideoScene => 'video' in s;
+
+const inline = (url: string) => /^(data|blob):/i.test(url);
+
+async function picture(source: Picture): Promise<Exclude<Picture, string>> {
+  if (typeof source !== 'string') return source;
+  const image = new Image();
+  if (!inline(source)) image.crossOrigin = 'anonymous';
+  // onload, not decode(): Safari's decode() can refuse pictures that it draws without trouble
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error(`depth-map-transition: could not load ${source.slice(0, 120)}`));
+    image.src = source;
+  });
+  return image;
+}
+
+/** Safari only decodes videos that are muted, inline, in the page and told to play, so do all four everywhere. */
+async function clip(url: string): Promise<HTMLVideoElement> {
+  const video = document.createElement('video');
+  if (!inline(url)) video.crossOrigin = 'anonymous';
+  video.muted = video.defaultMuted = video.loop = video.playsInline = video.autoplay = true;
+  video.preload = 'auto';
+  for (const name of ['muted', 'playsinline', 'webkit-playsinline', 'data-depth-map-transition']) video.setAttribute(name, '');
+  video.setAttribute('aria-hidden', 'true');
+  video.tabIndex = -1;
+  video.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+  document.body.append(video);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      video.onloadeddata = video.oncanplay = video.onplaying = () => resolve();
+      video.onerror = () => reject(new Error(`depth-map-transition: could not load ${url.slice(0, 120)}`));
+      video.src = url;
+      video.load();
+      video.play().catch(() => {}); // refused in low power mode: the first frame still shows
+    });
+    return video;
+  } catch (error) {
+    video.remove();
+    throw error;
+  }
+}
+
+export class DepthTransition {
+  readonly canvas: HTMLCanvasElement;
+  /** False when the browser has no WebGL 2. Scenes still switch, as plain pictures without the effect. */
+  readonly supported: boolean;
+
+  private settings: Settings;
+  private readonly options: Options;
+  private readonly gl: WebGL2RenderingContext | null;
+  private readonly scenes = new Map<string, Loaded>();
+  private readonly loading = new Map<string, Promise<void>>();
+  private composite!: Program;
+  private blur!: Program;
+  private targets: Target[] = [];
+  private markTexture: WebGLTexture | null = null;
+  private markSource: Mark = 'bar';
+  private readonly observer: ResizeObserver;
+  private width = 0;
+  private height = 0;
+  private quality = 1;
+  private shown: string | null = null;
+  private state: FrameState = CLEAR;
+  private frame = 0;
+  private ticker = 0;
+  private stop: (() => void) | null = null;
+  private dead = false;
+
+  constructor(canvas: HTMLCanvasElement, options: Options = {}) {
+    this.canvas = canvas;
+    this.options = options;
+    this.settings = { ...DEFAULTS };
+    this.assign(options);
+    this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+    this.supported = this.gl !== null;
+    if (this.gl) this.setup();
+    canvas.addEventListener('webglcontextlost', this.lost);
+    canvas.addEventListener('webglcontextrestored', this.restored);
+    this.observer = new ResizeObserver(() => this.redraw());
+    this.observer.observe(canvas);
+  }
+
+  /** The scene on screen now, or null before the first `show`. */
+  get current(): string | null { return this.shown; }
+  get running(): boolean { return this.stop !== null; }
+
+  /** Load a scene and name it. Safe to call twice: the second call waits for the first. */
+  load(id: string, scene: Scene): Promise<void> {
+    const known = this.loading.get(id);
+    if (known) return known;
+    const job = this.fetch(id, scene);
+    this.loading.set(id, job);
+    job.catch(() => this.loading.delete(id));
+    return job;
+  }
+
+  /** Load a scene again under the same name, for example when its picture changed. */
+  async replace(id: string, scene: Scene): Promise<void> {
+    this.unload(id);
+    await this.load(id, scene);
+    if (this.shown === id) this.redraw();
+  }
+
+  /** Forget a scene and free its memory. */
+  unload(id: string): void {
+    const scene = this.scenes.get(id);
+    this.loading.delete(id);
+    if (!scene) return;
+    scene.textures?.forEach((t) => this.gl?.deleteTexture(t));
+    if (scene.video) { scene.video.pause(); scene.video.removeAttribute('src'); scene.video.load(); scene.video.remove(); }
+    this.scenes.delete(id);
+  }
+
+  has(id: string): boolean { return this.scenes.has(id); }
+
+  /** Put a loaded scene on screen with no transition. */
+  show(id: string): void {
+    this.need(id);
+    this.stop?.();
+    this.play(id);
+    this.present(id, CLEAR);
+  }
+
+  /**
+   * Transition to a loaded scene. Resolves true when it finished, false when another `go`, `show` or `seek`
+   * took over. `onCut` always runs exactly once, whatever happens, so it is safe to change the route in it.
+   */
+  go(id: string, { onCut, onFrame }: GoOptions = {}): Promise<boolean> {
+    this.need(id);
+    this.stop?.();
+    const from = this.shown;
+    const calm = this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (from === null || from === id || calm || !this.gl) {
+      this.show(id);
+      onCut?.();
+      return Promise.resolve(true);
+    }
+    const target = this.need(id);
+    if (target.video) target.video.currentTime = 0;
+    this.play(from, id);
+
+    return new Promise((resolve) => {
+      let cut = false;
+      const doCut = () => { if (!cut) { cut = true; onCut?.(); } };
+      const end = (finished: boolean) => {
+        cancelAnimationFrame(this.frame);
+        this.stop = null;
+        doCut();
+        resolve(finished);
+      };
+      this.stop = () => end(false);
+      const start = performance.now();
+      let frames = 0;
+      const tick = (now: number) => {
+        const progress = Math.max(0, (now - start) / 1000 / this.settings.seconds);
+        frames++;
+        if (progress >= 1) {
+          if ((now - start) / frames > 24 && this.quality > 0.5) this.quality *= 0.8; // slow device: fewer pixels next time
+          this.play(id);
+          this.present(id, CLEAR);
+          onFrame?.(1, CLEAR);
+          end(true);
+          return;
+        }
+        const state = stateAt(progress, this.settings);
+        this.present(state.incoming ? id : from, state);
+        if (state.incoming) doCut();
+        if (this.stop === null) return; // onCut started something else
+        onFrame?.(progress, state);
+        this.frame = requestAnimationFrame(tick);
+      };
+      this.frame = requestAnimationFrame(tick);
+    });
+  }
+
+  /** Draw one moment between two loaded scenes, from 0 to 1. Use it to tie the effect to scroll or a slider. */
+  seek(from: string, to: string, progress: number): void {
+    this.need(from); this.need(to);
+    this.stop?.();
+    this.play(from, to);
+    const state = progress >= 1 ? CLEAR : progress <= 0 ? CLEAR : stateAt(progress, this.settings);
+    this.present(progress > 0 && state.incoming ? to : from, state);
+  }
+
+  /** Change settings at any time, also in the middle of a transition. */
+  set(settings: Partial<Settings>): void { this.assign(settings); this.redraw(); }
+  get(): Settings { return { ...this.settings }; }
+
+  /** The shape repeated in the ring. Pass an image or canvas with a transparent background for a logo. */
+  setMark(mark: Mark): void {
+    this.markSource = mark;
+    if (this.gl) this.uploadMark();
+    this.redraw();
+  }
+
+  /** Point the effect at the page content that should blur and zoom with the picture. */
+  setContent(content: HTMLElement | null): void {
+    this.styleContent(CLEAR);
+    this.options.content = content;
+    this.styleContent(this.state);
+  }
+
+  /** Stop everything and free the memory. The object cannot be used after this. */
+  destroy(): void {
+    if (this.dead) return;
+    this.stop?.();
+    this.dead = true;
+    cancelAnimationFrame(this.ticker);
+    this.observer.disconnect();
+    this.canvas.removeEventListener('webglcontextlost', this.lost);
+    this.canvas.removeEventListener('webglcontextrestored', this.restored);
+    this.styleContent(CLEAR);
+    for (const id of [...this.scenes.keys()]) this.unload(id);
+    const gl = this.gl;
+    if (!gl) return;
+    this.freeTargets();
+    if (this.markTexture) gl.deleteTexture(this.markTexture);
+    gl.deleteProgram(this.composite.program);
+    gl.deleteProgram(this.blur.program);
+  }
+
+  // ---- scenes ----
+
+  private async fetch(id: string, scene: Scene): Promise<void> {
+    const focus = scene.focus ?? [0.5, 0.5];
+    let loaded: Loaded;
+    if (isVideo(scene)) {
+      const video = await clip(scene.video);
+      loaded = { video, focus, aspect: video.videoWidth / ((video.videoHeight * 2) / 3), seen: -1 };
+    } else {
+      const [image, depth] = await Promise.all([picture(scene.image), picture(scene.depth)]);
+      const [w, h] = 'naturalWidth' in image ? [image.naturalWidth, image.naturalHeight] : [image.width, image.height];
+      loaded = { image, depth, focus, aspect: w / h, seen: -1 };
+    }
+    if (this.dead) { loaded.video?.remove(); return; }
+    if (loaded.video && !this.running) loaded.video.pause();
+    this.scenes.set(id, loaded);
+    if (this.gl) this.upload(loaded);
+  }
+
+  private need(id: string): Loaded {
+    if (this.dead) throw new Error('depth-map-transition: this transition was destroyed');
+    const scene = this.scenes.get(id);
+    if (!scene) throw new Error(`depth-map-transition: scene "${id}" is not loaded. Await load("${id}", ...) first.`);
+    return scene;
+  }
+
+  /** Run only the videos that are needed now, and redraw while one of them plays. */
+  private play(...ids: string[]): void {
+    let any = false;
+    for (const [id, { video }] of this.scenes) {
+      if (!video) continue;
+      if (ids.includes(id)) { any = true; void video.play().catch(() => {}); } else video.pause();
+    }
+    cancelAnimationFrame(this.ticker);
+    if (!any) return;
+    const loop = () => {
+      if (!this.stop) this.redraw();
+      this.ticker = requestAnimationFrame(loop);
+    };
+    this.ticker = requestAnimationFrame(loop);
+  }
+
+  private assign(from: Partial<Settings>): void {
+    const next = { ...this.settings } as Record<string, unknown>;
+    for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) if (from[key] !== undefined) next[key] = from[key];
+    const s = next as unknown as Settings;
+    if (s.palette.length !== 6 || s.palette.some((c) => !/^#[0-9a-f]{6}$/i.test(c))) throw new Error('depth-map-transition: palette needs six #rrggbb colours');
+    s.seconds = Math.max(0.05, s.seconds);
+    s.softness = Math.min(1, Math.max(0.01, s.softness));
+    s.markSpacing = Math.max(4, s.markSpacing);
+    this.settings = s;
+  }
+
+  // ---- drawing ----
+
+  private redraw(): void { if (!this.dead && this.shown !== null && this.scenes.has(this.shown)) this.draw(this.scenes.get(this.shown)!, this.state); }
+
+  private present(id: string, state: FrameState): void {
+    this.shown = id;
+    this.state = state;
+    this.draw(this.need(id), state);
+    this.styleContent(state);
+  }
+
+  private styleContent(state: FrameState): void {
+    const el = this.options.content;
+    if (!el) return;
+    const unit = Math.max(this.canvas.clientWidth / 1920, this.canvas.clientHeight / 1080);
+    const sigma = state.blur * 0.3 * unit;
+    el.style.filter = sigma > 0.05 ? `blur(${sigma.toFixed(2)}px)` : '';
+    if (state.scale > 1.0005) {
+      const box = this.canvas.getBoundingClientRect(); // zoom around the middle of the picture, not of the element
+      if (!el.style.transform) {
+        const own = el.getBoundingClientRect();
+        el.style.transformOrigin = `${box.left + box.width / 2 - own.left}px ${box.top + box.height / 2 - own.top}px`;
+      }
+      el.style.transform = `scale(${state.scale.toFixed(4)})`;
+    } else { el.style.transform = ''; el.style.transformOrigin = ''; }
+  }
+
+  private draw(scene: Loaded, s: FrameState): void {
+    const { gl, canvas } = this;
+    if (!gl) {
+      const image = scene.image;
+      if (image instanceof HTMLImageElement) canvas.style.background = `url("${image.src}") ${scene.focus[0] * 100}% ${scene.focus[1] * 100}% / cover`;
+      return;
+    }
+    if (gl.isContextLost() || !scene.textures || !this.resize()) return;
+    const o = this.settings;
+    const { width: w, height: h } = this;
+    const unit = Math.max(w / 1920, h / 1080);
+    const video = scene.video;
+    if (video && video.readyState >= 2 && video.currentTime !== scene.seen) {
+      scene.seen = video.currentTime;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, scene.textures[0]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+    }
+
+    const c = this.composite;
+    gl.useProgram(c.program);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, scene.textures[1]);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.markTexture);
+    const f = (name: string, value: number) => gl.uniform1f(c.at[name] ?? null, value);
+    gl.uniform1i(c.at.picture ?? null, 0);
+    gl.uniform1i(c.at.depth ?? null, 1);
+    gl.uniform1i(c.at.mark ?? null, 2);
+    gl.uniform2f(c.at.screen ?? null, w, h);
+    gl.uniform2f(c.at.focus ?? null, scene.focus[0], scene.focus[1]);
+    gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
+    f('unit', unit); f('packedVideo', video ? 1 : 0); f('aspect', scene.aspect);
+    f('wipe', s.wipe); f('cycles', s.cycles); f('ring', s.ring);
+    f('curve', o.depthCurve); f('softness', o.softness); f('reversed', o.reverse ? 1 : 0); f('strength', o.color);
+    f('ringAlpha', o.ring); f('ringWidth', o.ringWidth); f('spacing', o.markSpacing); f('useMark', this.markSource === 'bar' ? 0 : 1);
+    this.pass(this.targets[0]!.buffer, scene.textures[0]);
+
+    const sigma = s.blur * 0.3 * unit;
+    const b = this.blur;
+    gl.useProgram(b.program);
+    gl.uniform1i(b.at.source ?? null, 0);
+    gl.uniform1f(b.at.scale ?? null, 1);
+    gl.uniform2f(b.at.step_ ?? null, sigma / w, 0);
+    this.pass(this.targets[1]!.buffer, this.targets[0]!.texture);
+    gl.uniform1f(b.at.scale ?? null, s.scale);
+    gl.uniform2f(b.at.step_ ?? null, 0, sigma / h);
+    this.pass(null, this.targets[1]!.texture);
+  }
+
+  // ---- WebGL ----
+
+  private setup(): void {
+    const gl = this.gl!;
+    this.composite = this.compile(COMPOSITE);
+    this.blur = this.compile(BLUR);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    this.width = this.height = 0;
+    this.targets = [];
+    this.uploadMark();
+  }
+
+  private readonly lost = (event: Event) => event.preventDefault();
+  private readonly restored = () => {
+    if (this.dead) return;
+    this.setup();
+    for (const scene of this.scenes.values()) { scene.seen = -1; this.upload(scene); }
+    this.redraw();
+  };
+
+  private compile(fragment: string): Program {
+    const gl = this.gl!;
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    gl.bindAttribLocation(program, 0, 'a');
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`depth-map-transition: ${gl.getProgramInfoLog(program)}`);
+    const at: Program['at'] = {};
+    const count = (gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number) ?? 0;
+    for (let i = 0; i < count; i++) {
+      const name = gl.getActiveUniform(program, i)?.name;
+      if (name) at[name] = gl.getUniformLocation(program, name);
+    }
+    return { program, at };
+  }
+
+  private texture(source: Exclude<Picture, string> | null, w = 1, h = 1): WebGLTexture {
+    const gl = this.gl!;
+    const texture = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    if (source) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return texture;
+  }
+
+  private upload(scene: Loaded): void {
+    scene.textures = [this.texture(scene.image ?? null), this.texture(scene.depth ?? null)];
+  }
+
+  private uploadMark(): void {
+    const gl = this.gl!;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const x = canvas.getContext('2d')!;
+    x.fillStyle = '#fff';
+    const mark = this.markSource;
+    if (mark === 'dot') { x.beginPath(); x.arc(64, 64, 28, 0, 7); x.fill(); }
+    else if (mark === 'plus') { x.fillRect(54, 28, 20, 72); x.fillRect(28, 54, 72, 20); }
+    else if (typeof mark !== 'string') {
+      const m = mark as { naturalWidth?: number; naturalHeight?: number; videoWidth?: number; videoHeight?: number; width?: number; height?: number };
+      const w = Number(m.naturalWidth || m.videoWidth || m.width) || 128;
+      const h = Number(m.naturalHeight || m.videoHeight || m.height) || 128;
+      const z = 88 / Math.max(w, h);
+      x.drawImage(mark, 64 - (w * z) / 2, 64 - (h * z) / 2, w * z, h * z);
+    }
+    if (!this.markTexture || !gl.isTexture(this.markTexture)) this.markTexture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.markTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  }
+
+  /** Match the drawing size to the element. Returns false while the canvas has no size. */
+  private resize(): boolean {
+    const gl = this.gl!;
+    const { clientWidth, clientHeight } = this.canvas;
+    if (!clientWidth || !clientHeight) return false;
+    const ratio = this.quality * Math.min(devicePixelRatio || 1, this.options.maxPixelRatio ?? 2, 2560 / Math.max(clientWidth, clientHeight));
+    const w = Math.max(1, Math.round(clientWidth * ratio));
+    const h = Math.max(1, Math.round(clientHeight * ratio));
+    if (w === this.width && h === this.height) return true;
+    this.width = this.canvas.width = w;
+    this.height = this.canvas.height = h;
+    this.freeTargets();
+    this.targets = [0, 1].map(() => {
+      const texture = this.texture(null, w, h);
+      const buffer = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      return { texture, buffer };
+    });
+    return true;
+  }
+
+  private freeTargets(): void {
+    for (const t of this.targets) { this.gl?.deleteTexture(t.texture); this.gl?.deleteFramebuffer(t.buffer); }
+    this.targets = [];
+  }
+
+  private pass(target: WebGLFramebuffer | null, source: WebGLTexture): void {
+    const gl = this.gl!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, this.width, this.height);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, source);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+}
