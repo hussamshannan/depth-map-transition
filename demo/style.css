@@ -13,8 +13,6 @@ button:hover, .file:hover, header a:hover, button[aria-pressed=true], #tweak[ari
 
 /* The room: paper at the top, light from the picture at the bottom */
 #room { position: fixed; inset: 0; }
-#load { position: fixed; z-index: 2; inset: auto 0 40px; text-align: center; }
-body:not(.loading) #load { visibility: hidden; }
 
 /* The picture is always drawn at full size and only scaled, so it can grow without being drawn again */
 #film { position: fixed; inset: 0; transform-origin: 0 0; transform: translate(var(--x, 0), var(--y, 0)) scale(var(--k, 1)); transition: transform var(--time) var(--ease), opacity .3s; overflow: hidden; will-change: transform; }

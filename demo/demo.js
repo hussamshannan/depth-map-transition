@@ -1,5 +1,6 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.7.1';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.7.2';
 import { estimateDepth } from '../dist/depth.js';
+import { loading } from './loader.js?v=0.7.2';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };
@@ -268,6 +269,7 @@ function measure() {
 
 /* ---- Layout: the picture is framed on the page, or fills the screen ---- */
 let full = false;
+let frame = null; // where the picture is on the screen
 let grow = 0.8; // the frame starts a little smaller and opens
 function layout() {
   const [w, h] = [$('film').offsetWidth, $('film').offsetHeight];
@@ -281,6 +283,7 @@ function layout() {
   const [fw, fh] = [w * k, h * k];
   const x = (w - right - fw) / 2;
   const y = top + Math.max(0, (room - (h * k) / grow) / 2) + (fh / grow - fh) / 2;
+  frame = { x, y, width: fw, height: fh };
   const s = document.documentElement.style;
   const edge = 16;
   s.setProperty('--x', full ? '0px' : `${x}px`);
@@ -481,24 +484,26 @@ function videos(list) {
 let loaded = 0;
 light({ wipe: 0, cycles: 0.4, incoming: true });
 note('');
-$('load').textContent = 'Loading';
+const loader = loading({ depth: (pages[0].still ?? pages[0].scene).depth, focus: pages[0].scene.focus, palette: stage.get().palette, place: () => frame });
 await photos(pages, () => {
   loaded++;
-  $('load').textContent = `Loading ${Math.round((loaded / pages.filter((page) => !page.still).length) * 100)}%`;
+  loader.set(loaded / pages.filter((page) => !page.still).length);
   light({ wipe: 0, cycles: 0.4 + loaded / 12, incoming: true });
-}).catch(() => { $('load').textContent = 'The pictures did not load. Check the connection and reload the page.'; throw new Error('pictures'); });
+}).catch(() => { loader.fail('The pictures did not load. Check the connection and reload the page.'); throw new Error('pictures'); });
 videos(pages);
 
+await loader.finish();
 render(0);
 layout();
 document.body.offsetWidth; // start the frame from its small size
 grow = 1;
-if (calm.matches) { filling = 0; layout(); move(0); document.body.classList.remove('loading'); }
+if (calm.matches) { filling = 0; layout(); move(0); document.body.classList.remove('loading'); loader.leave(); }
 else {
   // The page opens with the second half of the effect: colour first, then the picture.
   stage.seek(pages[0].id, pages[0].id, CUT);
   layout();
   document.body.classList.remove('loading');
+  loader.leave();
   const begin = performance.now();
   await new Promise((done) => {
     const step = (now) => {
