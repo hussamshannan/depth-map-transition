@@ -7,7 +7,7 @@ export const PALETTES = {
     silver: ['#ffffff', '#d5d9dc', '#8d9499', '#4a5055', '#a9b0b5', '#eef1f3'],
 };
 export const DEFAULTS = {
-    seconds: 2.14,
+    seconds: 1.57,
     blur: 50,
     zoom: 0.27,
     depthCurve: 0.65,

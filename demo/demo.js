@@ -1,6 +1,6 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.8.1';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.8.2';
 import { estimateDepth } from '../dist/depth.js';
-import { loading } from './loader.js?v=0.8.1';
+import { loading } from './loader.js?v=0.8.2';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };
@@ -26,7 +26,7 @@ const saved = read();
 let mark = ['dot', 'plus'].includes(saved.mark) ? saved.mark : 'bar';
 let logo = null;
 const stage = new DepthTransition($('stage'), { content: $('page') });
-if (saved.settings?.seconds === 1.57) delete saved.settings.seconds; // the default until 0.7.6, saved along with other changes
+if (saved.settings?.seconds === 2.14) delete saved.settings.seconds; // the default from 0.7.7 to 0.8.1, saved along with other changes
 try { stage.set(saved.settings ?? {}); } catch { /* an old or broken save: keep the defaults */ }
 if (mark !== 'bar') stage.setMark(mark);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ settings: stage.get(), mark })); } catch { /* private window */ } };

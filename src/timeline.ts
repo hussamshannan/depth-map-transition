@@ -36,7 +36,7 @@ export const PALETTES = {
 } as const;
 
 export const DEFAULTS: Readonly<Settings> = {
-  seconds: 2.14,
+  seconds: 1.57,
   blur: 50,
   zoom: 0.27,
   depthCurve: 0.65,
