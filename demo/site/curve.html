@@ -7,9 +7,9 @@
 <meta name="description" content="White terraces under a flat blue sky.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.7.0">
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.0" } }</script>
-<script type="module" src="site.js?v=0.7.0"></script>
+<link rel="stylesheet" href="site.css?v=0.7.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.1" } }</script>
+<script type="module" src="site.js?v=0.7.1"></script>
 </head>
 <body>
 <header>
@@ -17,18 +17,18 @@
   <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
   <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
-<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html" aria-current="page">Curve</a><a class="wide" href="dome.html">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a class="wide" href="canopy.html">Canopy</a><a href="about.html">About</a></nav>
+<nav aria-label="Pages"><a href="./"><span class="wide">Coast</span><span class="small">Trees</span></a><a href="curve.html" aria-current="page"><span class="wide">Curve</span><span class="small">Horse</span></a><a class="wide" href="dome.html">Dome</a><a href="cliff.html"><span class="wide">Cliff</span><span class="small">Jet</span></a><a href="silk.html">Silk</a><a href="cloak.html">Cloak</a><a href="about.html">About</a></nav>
 
 <main data-depth-page>
   <picture data-depth-scene hidden>
-    <source media="(max-width: 700px)" srcset="../media/curve-mobile.jpg" data-depth-map="../media/curve-mobile.depth.jpg">
+    <source media="(max-width: 700px)" srcset="../media/horse-mobile.jpg" data-depth-map="../media/horse-mobile.depth.jpg">
     <img src="../media/curve.jpg" data-depth-map="../media/curve.depth.jpg" data-depth-focus="0.6 0.5" crossorigin alt="">
   </picture>
-  <section class="hero"><h1>Follow the curve</h1></section>
+  <section class="hero"><h1><span class="wide">Follow the curve</span><span class="small">Catch the light</span></h1></section>
   <article style="--low: #e6dfe8; --high: #bfe0ea">
-    <p class="lead">White terraces under a flat blue sky.</p>
+    <p class="lead"><span class="wide">White terraces under a flat blue sky.</span><span class="small">A quiet look out of the dark.</span></p>
     <div class="text">
-      <p>Nothing here turns a corner. The wall bends, the railing bends with it, and the shade underneath keeps its lines straight, as if someone had to.</p>
+      <p><span class="wide">Nothing here turns a corner. The wall bends, the railing bends with it, and the shade underneath keeps its lines straight, as if someone had to.</span><span class="small">The horse stands still and the light does the rest. It runs along the neck, stops at the ears, and leaves everything behind them in the dark.</span></p>
       <p>Now press the back button in your browser. The effect plays again, the right picture comes back, and the page returns to the place you had scrolled to.</p>
     </div>
     <a class="go wide" data-depth-expand href="dome.html">
@@ -36,10 +36,10 @@
       <span>Step inside</span>
     </a>
     <a class="go small" data-depth-expand href="cliff.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/cliff-mobile.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy"></picture>
-      <span>Walk to the edge</span>
+      <picture><source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy"></picture>
+      <span>Look up</span>
     </a>
-    <small>Sample text. Photo: Parrish Freeman, Unsplash.</small>
+    <small>Sample text. <span class="wide">Photo: Parrish Freeman, Unsplash.</span><span class="small">Photo: Luisa Peter, Unsplash.</span></small>
   </article>
 </main>
 </body>

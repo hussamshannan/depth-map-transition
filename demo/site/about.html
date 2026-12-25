@@ -7,9 +7,9 @@
 <meta name="description" content="What happens between a click and the next page.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.7.0">
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.0" } }</script>
-<script type="module" src="site.js?v=0.7.0"></script>
+<link rel="stylesheet" href="site.css?v=0.7.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.1" } }</script>
+<script type="module" src="site.js?v=0.7.1"></script>
 </head>
 <body>
 <header>
@@ -17,11 +17,11 @@
   <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
   <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
-<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html">Curve</a><a class="wide" href="dome.html">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a class="wide" href="canopy.html">Canopy</a><a href="about.html" aria-current="page">About</a></nav>
+<nav aria-label="Pages"><a href="./"><span class="wide">Coast</span><span class="small">Trees</span></a><a href="curve.html"><span class="wide">Curve</span><span class="small">Horse</span></a><a class="wide" href="dome.html">Dome</a><a href="cliff.html"><span class="wide">Cliff</span><span class="small">Jet</span></a><a href="silk.html">Silk</a><a href="cloak.html">Cloak</a><a href="about.html" aria-current="page">About</a></nav>
 
 <main data-depth-page>
   <picture data-depth-scene hidden>
-    <source media="(max-width: 700px)" srcset="../media/steel-mobile.jpg" data-depth-map="../media/steel-mobile.depth.jpg">
+    <source media="(max-width: 700px)" srcset="../media/dune-mobile.jpg" data-depth-map="../media/dune-mobile.depth.jpg">
     <img src="../media/steel.jpg" data-depth-map="../media/steel.depth.jpg" data-depth-focus="0.55 0.5" crossorigin alt="">
   </picture>
   <section class="hero"><h1>One picture, many pages</h1></section>
@@ -32,10 +32,10 @@
       <p>A page needs one thing: a main element that says which picture and which depth map it has. Links stay ordinary links, so search engines, new tabs and visitors without JavaScript all get normal pages.</p>
     </div>
     <a class="go" data-depth-expand href="./">
-      <picture><source media="(max-width: 700px)" srcset="../media/coast-mobile.jpg"><img src="../media/coast.jpg" alt="" loading="lazy"></picture>
+      <picture><source media="(max-width: 700px)" srcset="../media/trees-mobile.jpg"><img src="../media/coast.jpg" alt="" loading="lazy"></picture>
       <span>Back to the coast</span>
     </a>
-    <small>Sample text. Photo: Pierre Châtel-Innocenti, Unsplash.</small>
+    <small>Sample text. <span class="wide">Photo: Pierre Châtel-Innocenti, Unsplash.</span><span class="small">Photo: Iurii Ivashchenko, Pexels.</span></small>
   </article>
 </main>
 </body>

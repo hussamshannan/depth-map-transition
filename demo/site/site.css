@@ -20,15 +20,15 @@ nav { --at: 0; --n: 6; position: absolute; z-index: 2; top: calc(100vh - 92px); 
     repeating-linear-gradient(90deg, #fff 0 1px, #0000 1px calc((100% - 1px) / var(--n))) 0 6px / 100% 16px no-repeat,
     repeating-linear-gradient(90deg, #ffffffa6 0 1px, #0000 1px calc((100% - 1px) / var(--n) / 12)) 0 6px / 100% 7px no-repeat; }
 nav::before { content: ""; position: absolute; top: 6px; left: calc(var(--at) * (100% - 3px) / var(--n)); width: 3px; height: 26px; background: #fff; transition: left 1.2s cubic-bezier(.76, 0, .18, 1); }
-nav:has(:nth-child(2)[aria-current]), nav :nth-child(2) { --at: 1; }
-nav:has(:nth-child(3)[aria-current]), nav :nth-child(3) { --at: 2; }
-nav:has(:nth-child(4)[aria-current]), nav :nth-child(4) { --at: 3; }
-nav:has(:nth-child(5)[aria-current]), nav :nth-child(5) { --at: 4; }
-nav:has(:nth-child(6)[aria-current]), nav :nth-child(6) { --at: 5; }
-nav:has(:nth-child(7)[aria-current]), nav :nth-child(7) { --at: 6; }
+nav:has(> :nth-child(2)[aria-current]), nav > :nth-child(2) { --at: 1; }
+nav:has(> :nth-child(3)[aria-current]), nav > :nth-child(3) { --at: 2; }
+nav:has(> :nth-child(4)[aria-current]), nav > :nth-child(4) { --at: 3; }
+nav:has(> :nth-child(5)[aria-current]), nav > :nth-child(5) { --at: 4; }
+nav:has(> :nth-child(6)[aria-current]), nav > :nth-child(6) { --at: 5; }
+nav:has(> :nth-child(7)[aria-current]), nav > :nth-child(7) { --at: 6; }
 /* The first name starts at the left end, the last one stops at the right end, and the rest share the space between */
 nav a { position: absolute; top: 28px; left: calc(var(--at) / var(--n) * 100%); transform: translateX(calc(var(--at) / var(--n) * -100%)); line-height: 44px; opacity: .8; white-space: nowrap; }
-nav :first-child { --at: 0; }
+nav > :first-child { --at: 0; }
 nav [aria-current] { opacity: 1; }
 
 .hero { position: relative; display: flex; align-items: end; height: 100vh; height: 100svh; padding: 0 var(--edge) 118px; background: linear-gradient(#0007, #0005 5%, #0002 14%, #0000 26%, #0000 50%, #0005 72%, #000b); }
@@ -48,15 +48,16 @@ small { grid-column: 1 / -1; font-size: inherit; }
 @media (max-width: 700px) {
   .wide { display: none !important; }
   .go.small { display: block !important; }
+  span.small { display: inline !important; }
   .name { grid-column: 1 / span 9; }
   .code { grid-column: 10 / -1; }
-  nav { --n: 4; top: calc(100svh - 88px); font-size: 14px; }
-  /* Dome and Canopy have no name here. Opened by address, their mark stands between their neighbours. */
-  nav:has(:nth-child(3)[aria-current]) { --at: 1.5; }
-  nav:has(:nth-child(4)[aria-current]), nav :nth-child(4) { --at: 2; }
-  nav:has(:nth-child(5)[aria-current]), nav :nth-child(5) { --at: 3; }
-  nav:has(:nth-child(6)[aria-current]) { --at: 3.5; }
-  nav:has(:nth-child(7)[aria-current]), nav :nth-child(7) { --at: 4; }
+  nav { --n: 5; top: calc(100svh - 88px); font-size: 14px; }
+  /* Dome has no name here. Opened by address, its mark stands between its neighbours. */
+  nav:has(> :nth-child(3)[aria-current]) { --at: 1.5; }
+  nav:has(> :nth-child(4)[aria-current]), nav > :nth-child(4) { --at: 2; }
+  nav:has(> :nth-child(5)[aria-current]), nav > :nth-child(5) { --at: 3; }
+  nav:has(> :nth-child(6)[aria-current]), nav > :nth-child(6) { --at: 4; }
+  nav:has(> :nth-child(7)[aria-current]), nav > :nth-child(7) { --at: 5; }
   .hero { padding-bottom: 108px; }
   h1 { font-size: clamp(32px, 10vw, 44px); line-height: 1.04; letter-spacing: -.025em; }
   article { display: block; padding-top: 56px; font-size: 14px; }

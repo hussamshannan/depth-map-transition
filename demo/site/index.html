@@ -7,9 +7,9 @@
 <meta name="description" content="The headland, just before the weather turned.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.7.0">
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.0" } }</script>
-<script type="module" src="site.js?v=0.7.0"></script>
+<link rel="stylesheet" href="site.css?v=0.7.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.1" } }</script>
+<script type="module" src="site.js?v=0.7.1"></script>
 </head>
 <body>
 <header>
@@ -17,25 +17,25 @@
   <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
   <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
-<nav aria-label="Pages"><a href="./" aria-current="page">Coast</a><a href="curve.html">Curve</a><a class="wide" href="dome.html">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a class="wide" href="canopy.html">Canopy</a><a href="about.html">About</a></nav>
+<nav aria-label="Pages"><a href="./" aria-current="page"><span class="wide">Coast</span><span class="small">Trees</span></a><a href="curve.html"><span class="wide">Curve</span><span class="small">Horse</span></a><a class="wide" href="dome.html">Dome</a><a href="cliff.html"><span class="wide">Cliff</span><span class="small">Jet</span></a><a href="silk.html">Silk</a><a href="cloak.html">Cloak</a><a href="about.html">About</a></nav>
 
 <main data-depth-page>
   <picture data-depth-scene hidden>
-    <source media="(max-width: 700px)" srcset="../media/coast-mobile.jpg" data-depth-map="../media/coast-mobile.depth.jpg">
+    <source media="(max-width: 700px)" srcset="../media/trees-mobile.jpg" data-depth-map="../media/trees-mobile.depth.jpg">
     <img src="../media/coast.jpg" data-depth-map="../media/coast.depth.jpg" data-depth-focus="0.72 0.5" crossorigin alt="">
   </picture>
-  <section class="hero"><h1>Leave the shore</h1></section>
+  <section class="hero"><h1><span class="wide">Leave the shore</span><span class="small">Take the red road</span></h1></section>
   <article style="--low: #ecd6c4; --high: #dde2dc">
-    <p class="lead">The headland, just before the weather turned.</p>
+    <p class="lead"><span class="wide">The headland, just before the weather turned.</span><span class="small">A track, two trees and a sky that cannot decide.</span></p>
     <div class="text">
-      <p>The path runs along the edge of the cliff and never quite decides whether it belongs to the land or the water. By noon the wind had made up its mind, and everyone else had gone home.</p>
+      <p><span class="wide">The path runs along the edge of the cliff and never quite decides whether it belongs to the land or the water. By noon the wind had made up its mind, and everyone else had gone home.</span><span class="small">Somebody drove this way often enough to leave two lines in the grass. The trees turned red all at once, and the road goes on between them as if nothing happened.</span></p>
       <p>Every page here is its own HTML file with its own address. Follow a link and look at the address bar: it changes, the title changes, and the browser never reloads. The picture behind the text stays alive the whole time.</p>
     </div>
     <a class="go" data-depth-expand href="curve.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/curve-mobile.jpg"><img src="../media/curve.jpg" alt="" loading="lazy"></picture>
-      <span>Go up to the terrace</span>
+      <picture><source media="(max-width: 700px)" srcset="../media/horse-mobile.jpg"><img src="../media/curve.jpg" alt="" loading="lazy"></picture>
+      <span><span class="wide">Go up to the terrace</span><span class="small">Meet the horse</span></span>
     </a>
-    <small>Sample text. Photo: Anubhav Saxena, Unsplash.</small>
+    <small>Sample text. <span class="wide">Photo: Anubhav Saxena, Unsplash.</span><span class="small">Photo: Wolfgang Hasselmann, Unsplash.</span></small>
   </article>
 </main>
 </body>

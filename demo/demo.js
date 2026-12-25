@@ -1,4 +1,4 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.7.0';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.7.1';
 import { estimateDepth } from '../dist/depth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,7 +9,7 @@ const phone = matchMedia('(max-width: 700px)');
 const made = new Map(); // a picture and its phone version are two scenes, each made once
 function shipped() {
   return [...document.querySelectorAll('#pictures picture')].filter((el) => !(phone.matches && 'wide' in el.dataset)).map((el) => {
-    const { id: key, name, title, credit } = el.dataset;
+    const { id: key, name, title, credit } = { ...el.dataset, ...(phone.matches ? el.querySelector('source').dataset : {}) };
     const id = phone.matches ? `${key}-mobile` : key;
     if (!made.has(id)) made.set(id, { id, key, name, title, credit, ...readPicture(el) });
     return made.get(id);
@@ -257,7 +257,7 @@ function measure() {
     const { width: w, height: h } = page.thumb;
     const [fx, fy] = page.scene.focus ?? [0.5, 0.5];
     const [vw, vh] = [Math.min(w, h * screen), Math.min(h, w / screen)]; // the part object-fit: cover leaves visible
-    const area = [(w - vw) * fx, (h - vh) * fy + vh * 0.86, vw * 0.4, vh * 0.1].map(Math.round);
+    const area = [(w - vw) * fx, (h - vh) * fy + vh * 0.91, vw * 0.4, vh * 0.06].map(Math.round);
     const d = page.thumb.getContext('2d').getImageData(area[0], area[1], Math.max(1, area[2]), Math.max(1, area[3])).data;
     let sum = 0;
     for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];

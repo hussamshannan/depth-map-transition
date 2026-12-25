@@ -7,9 +7,9 @@
 <meta name="description" content="One beam of light and a ring of windows.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.7.0">
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.0" } }</script>
-<script type="module" src="site.js?v=0.7.0"></script>
+<link rel="stylesheet" href="site.css?v=0.7.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.1" } }</script>
+<script type="module" src="site.js?v=0.7.1"></script>
 </head>
 <body>
 <header>
@@ -17,7 +17,7 @@
   <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
   <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
-<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html">Curve</a><a class="wide" href="dome.html" aria-current="page">Dome</a><a href="cliff.html">Cliff</a><a href="water.html">Water</a><a class="wide" href="canopy.html">Canopy</a><a href="about.html">About</a></nav>
+<nav aria-label="Pages"><a href="./"><span class="wide">Coast</span><span class="small">Trees</span></a><a href="curve.html"><span class="wide">Curve</span><span class="small">Horse</span></a><a class="wide" href="dome.html" aria-current="page">Dome</a><a href="cliff.html"><span class="wide">Cliff</span><span class="small">Jet</span></a><a href="silk.html">Silk</a><a href="cloak.html">Cloak</a><a href="about.html">About</a></nav>
 
 <main data-depth-page>
   <picture data-depth-scene hidden>
@@ -32,7 +32,7 @@
       <p>Try clicking several links quickly. A transition is never cut short: it finishes, and the last page you asked for comes next.</p>
     </div>
     <a class="go" data-depth-expand href="cliff.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/cliff-mobile.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy" style="--focus: 60% 60%"></picture>
+      <picture><source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy" style="--focus: 60% 60%"></picture>
       <span>Go up to the edge</span>
     </a>
     <small>Sample text. Photo: Chris Reyem, Unsplash.</small>

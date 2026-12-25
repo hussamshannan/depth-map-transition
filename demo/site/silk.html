@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Move with the silk | depth-map-transition</title>
+<meta name="description" content="One dancer and a sea made of cloth.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css?v=0.7.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.1" } }</script>
+<script type="module" src="site.js?v=0.7.1"></script>
+</head>
+<body>
+<header>
+  <a class="name" href="../" data-depth-ignore>Depth map transition</a>
+  <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
+  <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
+</header>
+<nav aria-label="Pages"><a href="./"><span class="wide">Coast</span><span class="small">Trees</span></a><a href="curve.html"><span class="wide">Curve</span><span class="small">Horse</span></a><a class="wide" href="dome.html">Dome</a><a href="cliff.html"><span class="wide">Cliff</span><span class="small">Jet</span></a><a href="silk.html" aria-current="page">Silk</a><a href="cloak.html">Cloak</a><a href="about.html">About</a></nav>
+
+<main data-depth-page>
+  <picture data-depth-scene hidden>
+    <source media="(max-width: 700px)" srcset="../media/silk-mobile.jpg" data-depth-map="../media/silk-mobile.depth.jpg" data-depth-video="../media/silk-mobile.mp4">
+    <img src="../media/silk.jpg" data-depth-map="../media/silk.depth.jpg" data-depth-video="../media/silk.mp4" data-depth-focus="0.5 0.5" crossorigin alt="">
+  </picture>
+  <section class="hero"><h1>Move with the silk</h1></section>
+  <article style="--low: #dbe5ec; --high: #a9c3d4">
+    <p class="lead">One dancer and a sea made of cloth.</p>
+    <div class="text">
+      <p>Nothing here is water. The cloth rises, she answers, and for a moment it is hard to say which of the two is leading.</p>
+      <p>This page has a video. Picture and depth are one file, so every frame knows what is near and what is far, and she keeps dancing through the effect.</p>
+    </div>
+    <a class="go" data-depth-expand href="cloak.html">
+      <picture><source media="(max-width: 700px)" srcset="../media/cloak-mobile.jpg"><img src="../media/cloak.jpg" alt="" loading="lazy" style="--focus: 50% 50%"></picture>
+      <span>Step into the wind</span>
+    </a>
+    <small>Sample text. Video: cottonbro studio, Pexels.</small>
+  </article>
+</main>
+</body>
+</html>

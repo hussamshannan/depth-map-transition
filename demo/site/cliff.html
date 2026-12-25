@@ -7,9 +7,9 @@
 <meta name="description" content="One person, one cliff and a lot of water.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=0.7.0">
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.0" } }</script>
-<script type="module" src="site.js?v=0.7.0"></script>
+<link rel="stylesheet" href="site.css?v=0.7.1">
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.1" } }</script>
+<script type="module" src="site.js?v=0.7.1"></script>
 </head>
 <body>
 <header>
@@ -17,25 +17,25 @@
   <label class="play wide" hidden><input type="checkbox" checked> Play the effect between pages</label>
   <a class="code" href="https://github.com/hussamshannan/depth-map-transition">Code</a>
 </header>
-<nav aria-label="Pages"><a href="./">Coast</a><a href="curve.html">Curve</a><a class="wide" href="dome.html">Dome</a><a href="cliff.html" aria-current="page">Cliff</a><a href="water.html">Water</a><a class="wide" href="canopy.html">Canopy</a><a href="about.html">About</a></nav>
+<nav aria-label="Pages"><a href="./"><span class="wide">Coast</span><span class="small">Trees</span></a><a href="curve.html"><span class="wide">Curve</span><span class="small">Horse</span></a><a class="wide" href="dome.html">Dome</a><a href="cliff.html" aria-current="page"><span class="wide">Cliff</span><span class="small">Jet</span></a><a href="silk.html">Silk</a><a href="cloak.html">Cloak</a><a href="about.html">About</a></nav>
 
 <main data-depth-page>
   <picture data-depth-scene hidden>
-    <source media="(max-width: 700px)" srcset="../media/cliff-mobile.jpg" data-depth-map="../media/cliff-mobile.depth.jpg">
+    <source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg" data-depth-map="../media/jet-mobile.depth.jpg" data-depth-focus="0.85 0.5">
     <img src="../media/cliff.jpg" data-depth-map="../media/cliff.depth.jpg" data-depth-focus="0.6 0.6" crossorigin alt="">
   </picture>
-  <section class="hero"><h1>Stand at the edge</h1></section>
+  <section class="hero"><h1><span class="wide">Stand at the edge</span><span class="small">Leave the cloud</span></h1></section>
   <article style="--low: #ead8c6; --high: #b7d9dd">
-    <p class="lead">One person, one cliff and a lot of water.</p>
+    <p class="lead"><span class="wide">One person, one cliff and a lot of water.</span><span class="small">One jet, one cloud and a lot of air.</span></p>
     <div class="text">
-      <p>The figure is the smallest thing here and the first thing you find. Everything else, the rock, the waves and the hills, only shows how far away the rest of the world is.</p>
-      <p>The effect works from front to back. Watch the cliff change first, then the waves behind it, and the hills last of all.</p>
+      <p><span class="wide">The figure is the smallest thing here and the first thing you find. Everything else, the rock, the waves and the hills, only shows how far away the rest of the world is.</span><span class="small">It comes out of the white at full speed, and for a second only the nose is sharp. The wings are still on their way.</span></p>
+      <p>The effect works from front to back. <span class="wide">Watch the cliff change first, then the waves behind it, and the hills last of all.</span><span class="small">Watch the jet change first, then the cloud behind it.</span></p>
     </div>
-    <a class="go" data-depth-expand href="water.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/water-mobile.jpg"><img src="../media/water.jpg" alt="" loading="lazy" style="--focus: 36% 50%"></picture>
-      <span>Go down to the water</span>
+    <a class="go" data-depth-expand href="silk.html">
+      <picture><source media="(max-width: 700px)" srcset="../media/silk-mobile.jpg"><img src="../media/silk.jpg" alt="" loading="lazy" style="--focus: 50% 50%"></picture>
+      <span>Follow the dancer</span>
     </a>
-    <small>Sample text. Photo: Austin Neill, Unsplash.</small>
+    <small>Sample text. <span class="wide">Photo: Austin Neill, Unsplash.</span><span class="small">Photo: Cook Aynne, Unsplash.</span></small>
   </article>
 </main>
 </body>
