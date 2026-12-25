@@ -1,6 +1,7 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.8.3';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.8.4';
 import { estimateDepth } from '../dist/depth.js';
-import { loading } from './loader.js?v=0.8.3';
+import { loading } from './loader.js?v=0.8.4';
+import * as tweaks from './tweaks.js?v=0.8.4';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };
@@ -20,16 +21,9 @@ const pages = shipped();
 let own = pages.length; // pages after these are the visitor's
 
 /* ---- Settings are kept in this browser ---- */
-const KEY = 'depth-map-transition-demo';
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
-const saved = read();
-let mark = ['dot', 'plus'].includes(saved.mark) ? saved.mark : 'bar';
-let logo = null;
 const stage = new DepthTransition($('stage'), { content: $('page') });
-if (saved.settings?.seconds === 2.14) delete saved.settings.seconds; // the default from 0.7.7 to 0.8.1, saved along with other changes
-try { stage.set(saved.settings ?? {}); } catch { /* an old or broken save: keep the defaults */ }
-if (mark !== 'bar') stage.setMark(mark);
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ settings: stage.get(), mark })); } catch { /* private window */ } };
+let { mark, logo } = await tweaks.apply(stage);
+const save = () => tweaks.write(stage.get(), mark, logo);
 
 const FRAMES = 47; // the original is 47 frames long, so the ruler counts in frames
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -362,6 +356,7 @@ function sync() {
   $('reverse').checked = s.reverse;
   s.palette.forEach((c, i) => { $('c' + i).value = c; });
   $('palette').value = NAMES.find((n) => PALETTES[n].join() === s.palette.join()) ?? 'custom';
+  $('mark').options[3].disabled = !logo;
   $('mark').value = mark;
 }
 /** Hold on the frame that shows the setting best while a control moves, then play it through. */

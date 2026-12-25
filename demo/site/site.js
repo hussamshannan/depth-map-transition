@@ -1,7 +1,8 @@
 import { readPicture } from '../../dist/index.js';
-import { startPages } from '../../dist/pages.js?v=0.8.3';
-import { loading } from '../loader.js?v=0.8.3';
-import { early, enter, hold, smooth } from './scroll.js?v=0.8.3';
+import { startPages } from '../../dist/pages.js?v=0.8.4';
+import { loading } from '../loader.js?v=0.8.4';
+import * as tweaks from '../tweaks.js?v=0.8.4';
+import { early, enter, hold, smooth } from './scroll.js?v=0.8.4';
 
 // This is the whole setup. Each page names its own picture on its <main> element.
 // On phones some pages have another picture, so they have another heading as well. The tab follows the one that shows.
@@ -21,6 +22,9 @@ box.parentElement.hidden = false;
 box.onchange = () => {
   try { localStorage.setItem('depth-play', box.checked ? 'on' : 'off'); } catch { /* the switch still works for this visit */ }
 };
+// The effect uses what you set in the Tweak panel of the main demo.
+void tweaks.apply(pages.stage);
+tweaks.follow(pages.stage);
 window.pages = pages;
 const scrolling = smooth();
 
