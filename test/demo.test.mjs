@@ -10,3 +10,11 @@ test('the demo asks for files of this version', async () => {
     assert.ok(found.length > 0 && found.every((v) => v === version), `${file} should use ?v=${version}`);
   }
 });
+
+// pages.js imports index.js without a version. A browser with the old index.js in its cache would mix the two.
+test('the multi-page demo asks for the matching engine', async () => {
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  for (const page of ['index', 'road', 'tide', 'about']) {
+    assert.ok((await readFile(`demo/site/${page}.html`, 'utf8')).includes(`"../../dist/index.js": "../../dist/index.js?v=${version}"`), page);
+  }
+});
