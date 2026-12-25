@@ -1,0 +1,340 @@
+import { DepthTransition } from './index.js';
+const bare = (url) => url.origin + url.pathname + url.search;
+export class DepthPages {
+    stage;
+    /** Turn the effect between pages on or off at any time. */
+    play;
+    /** Resolves when the first picture is on screen. */
+    ready;
+    options;
+    selector;
+    html = new Map();
+    recent = [];
+    ownCanvas = null;
+    speaker;
+    restoration;
+    container;
+    url = new URL(location.href);
+    trip = null;
+    next = null;
+    timer;
+    constructor(options = {}) {
+        this.options = options;
+        this.play = options.play ?? true;
+        this.selector = options.container ?? '[data-depth-page]';
+        const container = document.querySelector(this.selector);
+        if (!container)
+            throw new Error(`depth-map-transition: this page has no ${this.selector}`);
+        this.container = container;
+        let canvas = typeof options.canvas === 'string' ? document.querySelector(options.canvas) : options.canvas;
+        if (!canvas) {
+            canvas = document.createElement('canvas');
+            canvas.setAttribute('aria-hidden', 'true');
+            canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none';
+            document.body.prepend(canvas);
+            this.ownCanvas = canvas;
+        }
+        if (container.contains(canvas))
+            throw new Error('depth-map-transition: the canvas must be outside the part of the page that changes');
+        this.stage = new DepthTransition(canvas, { fadeContent: true, ...options, content: container });
+        if (options.mark)
+            this.stage.setMark(options.mark);
+        this.speaker = document.createElement('div'); // tells screen readers that the page changed
+        this.speaker.setAttribute('aria-live', 'polite');
+        this.speaker.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+        document.body.append(this.speaker);
+        this.restoration = history.scrollRestoration;
+        history.scrollRestoration = 'manual';
+        const saved = history.state?.depthScroll;
+        if (saved)
+            scrollTo({ top: saved, behavior: 'instant' });
+        addEventListener('click', this.click);
+        addEventListener('popstate', this.pop);
+        addEventListener('pagehide', this.remember);
+        addEventListener('scroll', this.scrolled, { passive: true });
+        document.addEventListener('pointerover', this.near);
+        document.addEventListener('focusin', this.near);
+        this.current();
+        const first = this.sceneOf(container, this.url);
+        this.ready = this.begin(first);
+        this.ready.catch((error) => console.error(error));
+    }
+    async begin(first) {
+        await null; // let the caller keep the object before its onEnter runs
+        this.options.onEnter?.({ url: this.url, container: this.container }, null);
+        if (!first)
+            return;
+        await this.stage.load(first.id, first.source);
+        if (this.stage.current === null)
+            this.stage.show(first.id);
+        this.used(first.id);
+    }
+    /** True while a page change is under way. */
+    get running() { return this.trip !== null; }
+    /** Go to another page of the site from code. */
+    go(to, { play } = {}) {
+        const url = new URL(to, location.href);
+        if (url.origin !== location.origin) {
+            location.assign(url);
+            return Promise.resolve();
+        }
+        return this.travel({ url, push: true, scroll: null, play });
+    }
+    /** Fetch a page and its picture early. */
+    async prefetch(to) {
+        const page = await this.page(new URL(to, location.href));
+        if (page.scene)
+            await this.stage.load(page.scene.id, page.scene.source);
+    }
+    /** Stop catching links and free everything. The page stays as it is. */
+    destroy() {
+        removeEventListener('click', this.click);
+        removeEventListener('popstate', this.pop);
+        removeEventListener('pagehide', this.remember);
+        removeEventListener('scroll', this.scrolled);
+        clearTimeout(this.timer);
+        document.removeEventListener('pointerover', this.near);
+        document.removeEventListener('focusin', this.near);
+        history.scrollRestoration = this.restoration;
+        this.next = null;
+        this.stage.destroy();
+        this.ownCanvas?.remove();
+        this.speaker.remove();
+    }
+    // ---- links and history ----
+    /** The address behind a link we should handle, or null to leave it to the browser. */
+    address(target) {
+        const link = target instanceof Element ? target.closest('a[href]') : null;
+        if (!link || link.hasAttribute('download') || link.closest('[data-depth-ignore]'))
+            return null;
+        if (link.target && link.target !== '_self')
+            return null;
+        const url = new URL(link.href, location.href);
+        if (url.origin !== location.origin || !/^https?:$/.test(url.protocol))
+            return null;
+        if (bare(url) === bare(this.url) && url.hash)
+            return null; // a jump inside this page
+        return { url, link };
+    }
+    click = (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
+        const found = this.address(event.target);
+        if (!found)
+            return;
+        event.preventDefault();
+        if (bare(found.url) === bare(this.url) && !this.trip) {
+            scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        const own = found.link.getAttribute('data-depth-play');
+        void this.travel({ url: found.url, push: true, scroll: null, play: own === null ? undefined : own !== 'false' });
+    };
+    near = (event) => {
+        if (this.options.prefetch === false)
+            return;
+        const found = this.address(event.target);
+        if (found && bare(found.url) !== bare(this.url))
+            this.prefetch(found.url).catch(() => { });
+    };
+    pop = (event) => {
+        const url = new URL(location.href);
+        const scroll = event.state?.depthScroll ?? 0;
+        if (!this.trip && bare(url) === bare(this.url)) { // back or forward between two places on one page
+            this.url = url;
+            this.scroll(url, event.state ? scroll : null);
+            return;
+        }
+        if (this.trip)
+            this.trip.push = false; // the address already moved on, so do not add to it
+        void this.travel({ url, push: false, scroll });
+    };
+    /** Keep the scroll position with the history entry. By the time "back" is pressed it is too late to ask. */
+    remember = () => {
+        if (this.trip)
+            return;
+        try {
+            history.replaceState({ ...history.state, depthScroll: scrollY }, '');
+        }
+        catch { /* Safari limits how often */ }
+    };
+    scrolled = () => { clearTimeout(this.timer); this.timer = setTimeout(this.remember, 250); };
+    // ---- changing pages ----
+    async travel(trip) {
+        if (this.trip) {
+            this.next = trip;
+            return;
+        } // never cut a running transition short: the last click goes next
+        if (trip.push)
+            this.remember();
+        this.trip = trip;
+        const from = this.url;
+        this.options.onLeave?.({ url: from, container: this.container }, trip.url);
+        let page;
+        let done = false;
+        const commit = () => { if (!done) {
+            done = true;
+            this.commit(page, trip, from);
+        } };
+        const arrive = this.page(trip.url).then(async (p) => {
+            page = p;
+            await Promise.all([p.scene && this.stage.load(p.scene.id, p.scene.source), ...p.styles.map(addStyle)]);
+            if (p.scene)
+                this.used(p.scene.id);
+        });
+        try {
+            const play = trip.play ?? (typeof this.play === 'function' ? this.play(from, trip.url) : this.play);
+            if (play) {
+                // The picture's name is only known once the page is here, so cover first and settle the name on arrival.
+                await this.cover(arrive, () => page, commit);
+                await arrive;
+            }
+            else {
+                await arrive;
+                if (page.scene)
+                    this.stage.show(page.scene.id);
+            }
+            commit();
+        }
+        catch (error) {
+            if (this.next === null) { // not a page we can swap in, or the network failed: let the browser have it
+                if (trip.push)
+                    location.assign(trip.url);
+                else
+                    location.reload();
+                return;
+            }
+        }
+        this.trip = null;
+        this.options.onDone?.({ url: this.url, container: this.container });
+        const next = this.next;
+        this.next = null;
+        if (!next)
+            this.remember();
+        if (next && bare(next.url) !== bare(this.url))
+            await this.travel(next);
+    }
+    /** Play the effect towards a page that may still be loading. */
+    async cover(arrive, page, commit) {
+        const here = this.stage.current;
+        if (here === null) {
+            await arrive;
+            const s = page().scene;
+            if (s)
+                this.stage.show(s.id);
+            commit();
+            return;
+        }
+        let target = here;
+        const settled = arrive.then(() => { target = page().scene?.id ?? here; });
+        await this.stage.go(() => target, { wait: settled, replay: true, onCut: commit });
+    }
+    commit(page, trip, from) {
+        const url = new URL(page.url); // after redirects
+        url.hash = trip.url.hash;
+        if (trip.push)
+            history.pushState({ depthScroll: 0 }, '', url);
+        this.url = url;
+        const old = this.container;
+        this.container = document.adoptNode(page.container);
+        old.replaceWith(this.container);
+        document.title = page.title;
+        if (page.lang)
+            document.documentElement.lang = page.lang;
+        this.current();
+        this.scroll(url, trip.scroll);
+        this.stage.setContent(this.container);
+        if (!this.container.hasAttribute('tabindex'))
+            this.container.tabIndex = -1;
+        this.container.style.outline = 'none';
+        this.container.focus({ preventScroll: true }); // keyboard users continue at the top of the new page
+        this.speaker.textContent = page.title;
+        this.options.onEnter?.({ url: this.url, container: this.container }, from);
+    }
+    scroll(url, saved) {
+        const spot = saved === null && url.hash ? document.getElementById(decodeURIComponent(url.hash.slice(1))) : null;
+        if (spot)
+            spot.scrollIntoView({ behavior: 'instant' });
+        else
+            scrollTo({ top: saved ?? 0, behavior: 'instant' });
+    }
+    /** Mark the links to this page, in menus that stay in place. */
+    current() {
+        for (const link of document.querySelectorAll('a[href]')) {
+            if (this.container.contains(link))
+                continue;
+            if (bare(new URL(link.href, location.href)) === bare(this.url))
+                link.setAttribute('aria-current', 'page');
+            else if (link.getAttribute('aria-current') === 'page')
+                link.removeAttribute('aria-current');
+        }
+    }
+    // ---- reading pages ----
+    async page(url) {
+        const key = bare(url);
+        let job = this.html.get(key);
+        if (!job) {
+            job = fetch(key, { headers: { accept: 'text/html' }, credentials: 'same-origin' }).then(async (response) => {
+                const type = response.headers.get('content-type') ?? '';
+                const at = new URL(response.url || key);
+                if (!response.ok || !type.includes('text/html') || at.origin !== location.origin)
+                    throw new Error(`depth-map-transition: ${key} cannot be swapped in`);
+                return { text: await response.text(), url: at };
+            });
+            this.html.set(key, job);
+            job.catch(() => this.html.delete(key));
+            if (this.html.size > 20)
+                this.html.delete(this.html.keys().next().value);
+        }
+        const { text, url: at } = await job;
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const container = doc.querySelector(this.selector);
+        if (!container)
+            throw new Error(`depth-map-transition: ${key} has no ${this.selector}`);
+        const styles = [...doc.querySelectorAll('link[rel~="stylesheet"][href]')].map((l) => new URL(l.getAttribute('href'), at).href);
+        return { url: at, title: doc.title, lang: doc.documentElement.lang, container, scene: this.sceneOf(container, at), styles };
+    }
+    sceneOf(container, base) {
+        const read = (name) => { const v = container.getAttribute(`data-depth-${name}`); return v ? new URL(v, base).href : null; };
+        const point = container.getAttribute('data-depth-focus')?.trim().split(/[\s,]+/).map(Number);
+        const focus = point?.length === 2 && point.every(Number.isFinite) ? [point[0], point[1]] : undefined;
+        const video = read('video');
+        const image = read('image');
+        const depth = read('map');
+        if (video)
+            return { id: `${video} ${focus ?? ''}`, source: { video, focus } };
+        if (image && depth)
+            return { id: `${image} ${focus ?? ''}`, source: { image, depth, focus } };
+        return null;
+    }
+    /** Keep the pictures used last, forget the rest. */
+    used(id) {
+        const at = this.recent.indexOf(id);
+        if (at >= 0)
+            this.recent.splice(at, 1);
+        this.recent.push(id);
+        while (this.recent.length > Math.max(2, this.options.keep ?? 6)) {
+            const old = this.recent.find((r) => r !== this.stage.current && r !== id);
+            if (old === undefined)
+                return;
+            this.recent.splice(this.recent.indexOf(old), 1);
+            this.stage.unload(old);
+        }
+    }
+}
+/** Load a stylesheet the new page needs and this one does not have yet. */
+function addStyle(href) {
+    if ([...document.styleSheets].some((s) => s.href === href))
+        return;
+    if ([...document.querySelectorAll('link[rel~="stylesheet"]')].some((l) => l.href === href))
+        return;
+    return new Promise((resolve) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.onload = link.onerror = () => resolve();
+        document.head.append(link);
+    });
+}
+/** Start continuous page changes. Call it once per visit, from a script outside the part that changes. */
+export function startPages(options) { return new DepthPages(options); }

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two on the road | depth-map-transition</title>
+<meta name="description" content="Bronze, leather and a long walk through the olive trees.">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Pages"><a href="./">Coast</a><a href="road.html" aria-current="page">Road</a><a href="tide.html">Tide</a><a href="about.html">How it works</a></nav>
+  <label class="play" hidden><input type="checkbox" checked> Play the effect between pages</label>
+</header>
+
+<main data-depth-page data-depth-image="../media/road.jpg" data-depth-map="../media/road.depth.jpg" data-depth-focus="0.42 0.5">
+  <section class="hero"><h1>Two on the road</h1><p>Bronze, leather and a long walk through the olive trees.</p></section>
+  <article>
+    <p>They had walked since morning and agreed on one thing only, which was that the other one had chosen the wrong road.</p>
+    <p>Now press the back button in your browser. The effect plays again, the right picture comes back, and the page returns to the place you had scrolled to.</p>
+    <p><a class="go" href="tide.html">Go down to the water</a></p>
+    <small>Sample text. Photo: Alexandros Giannakakis, Unsplash. <a href="../">All settings</a> · <a href="https://github.com/hussamshannan/depth-map-transition">Code</a></small>
+  </article>
+</main>
+</body>
+</html>

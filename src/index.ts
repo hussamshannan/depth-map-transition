@@ -1,5 +1,5 @@
 import { BLUR, COMPOSITE, VERTEX } from './shaders.js';
-import { CLEAR, DEFAULTS, stateAt, type FrameState, type Settings } from './timeline.js';
+import { CLEAR, CUT, DEFAULTS, stateAt, type FrameState, type Settings } from './timeline.js';
 
 export { CLEAR, CUT, DEFAULTS, PALETTES, bezier, stateAt } from './timeline.js';
 export type { FrameState, Settings } from './timeline.js';
@@ -27,6 +27,8 @@ export type Mark = 'bar' | 'dot' | 'plus' | CanvasImageSource;
 export interface Options extends Partial<Settings> {
   /** Page content that should blur and zoom together with the picture. */
   content?: HTMLElement | null;
+  /** Also fade the content out before the cut and in after it, so solid blocks do not hide the picture. Default false. */
+  fadeContent?: boolean;
   /** Upper limit for device pixel ratio. Default 2. */
   maxPixelRatio?: number;
   /** Follow the visitor's "reduce motion" setting and switch scenes without the effect. Default true. */
@@ -36,6 +38,14 @@ export interface Options extends Partial<Settings> {
 export interface GoOptions {
   /** Runs once at the cut, while the picture hides everything. Change the page content or the route here. */
   onCut?: () => void;
+  /**
+   * Start right away, then stay covered at the cut until this is done. Use it when the next page or scene is
+   * still loading: the scene only has to be loaded by the time the promise resolves. If the promise fails,
+   * the old scene comes back, `onCut` does not run, and `go` rejects with the same error.
+   */
+  wait?: Promise<unknown>;
+  /** Play even when the scene is already on screen, for two pages that share a picture. */
+  replay?: boolean;
   /** Runs on every drawn frame with the progress, 0 to 1. */
   onFrame?: (progress: number, state: FrameState) => void;
 }
@@ -53,6 +63,7 @@ interface Loaded {
 interface Program { program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> }
 interface Target { texture: WebGLTexture; buffer: WebGLFramebuffer }
 
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const isVideo = (s: Scene): s is VideoScene => 'video' in s;
 
 const inline = (url: string) => /^(data|blob):/i.test(url);
@@ -179,49 +190,89 @@ export class DepthTransition {
 
   /**
    * Transition to a loaded scene. Resolves true when it finished, false when another `go`, `show` or `seek`
-   * took over. `onCut` always runs exactly once, whatever happens, so it is safe to change the route in it.
+   * took over. `onCut` runs exactly once, also when the transition is interrupted, so it is safe to change the
+   * route in it. The one exception is a `wait` that failed or had not finished yet.
+   * Pass a function instead of a name when the name is only known once `wait` is done.
    */
-  go(id: string, { onCut, onFrame }: GoOptions = {}): Promise<boolean> {
-    this.need(id);
+  async go(target: string | (() => string), { onCut, onFrame, wait, replay }: GoOptions = {}): Promise<boolean> {
+    let id = typeof target === 'string' ? target : target();
+    const settle = () => { if (typeof target !== 'string') id = target(); };
+    if (!wait) this.need(id);
     this.stop?.();
     const from = this.shown;
     const calm = this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (from === null || from === id || calm || !this.gl) {
+    if (from === null || (from === id && !replay) || calm || !this.gl) {
+      if (wait) {
+        let current = true;
+        const mine = () => { current = false; };
+        this.stop = mine;
+        try { await wait; } finally { if (this.stop === mine) this.stop = null; }
+        if (!current || this.dead) return false;
+        settle();
+      }
       this.show(id);
       onCut?.();
-      return Promise.resolve(true);
+      return true;
     }
-    const target = this.need(id);
-    if (target.video) target.video.currentTime = 0;
     this.play(from, id);
 
-    return new Promise((resolve) => {
+    return new Promise<boolean>((resolve, reject) => {
+      let ready = !wait;
       let cut = false;
       const doCut = () => { if (!cut) { cut = true; onCut?.(); } };
-      const end = (finished: boolean) => {
-        cancelAnimationFrame(this.frame);
-        this.stop = null;
-        doCut();
-        resolve(finished);
-      };
-      this.stop = () => end(false);
-      const start = performance.now();
+      const finish = () => { cancelAnimationFrame(this.frame); this.stop = null; };
+      this.stop = () => { finish(); if (ready) doCut(); resolve(false); };
+      const mine = this.stop;
+      wait?.then(() => { settle(); ready = true; }, (error) => {
+        if (this.stop !== mine) return;
+        finish();
+        this.show(from);
+        reject(error);
+      });
+
+      const length = () => this.settings.seconds * 1000;
+      let last = performance.now();
+      let progress = 0;
+      let held = 0;
+      let spent = 0;
       let frames = 0;
       const tick = (now: number) => {
-        const progress = Math.max(0, (now - start) / 1000 / this.settings.seconds);
+        const step = Math.max(0, now - last);
+        last = now;
+        spent += step;
         frames++;
+        const before = progress;
+        progress += step / length();
+        if (before < CUT && progress >= CUT && !(ready && this.scenes.has(id))) {
+          // Covered, but the next page is not here yet: hold, and let the colours drift so it never looks stuck.
+          progress = before;
+          held += step;
+          const covered = stateAt(CUT - 1e-6, this.settings);
+          this.present(from, { ...covered, cycles: covered.cycles + 0.15 * (1 - Math.cos(held / 700)) });
+          this.frame = requestAnimationFrame(tick);
+          return;
+        }
+        if (before < CUT && progress >= CUT) {
+          if (held) progress = CUT; // start the second half from its beginning
+          const video = this.need(id).video;
+          if (video && from !== id) video.currentTime = 0;
+          this.play(from, id);
+        }
         if (progress >= 1) {
-          if ((now - start) / frames > 24 && this.quality > 0.5) this.quality *= 0.8; // slow device: fewer pixels next time
+          if (spent / frames > 24 && this.quality > 0.5) this.quality *= 0.8; // slow device: fewer pixels next time
           this.play(id);
           this.present(id, CLEAR);
           onFrame?.(1, CLEAR);
-          end(true);
+          doCut();
+          if (this.stop !== mine) return;
+          finish();
+          resolve(true);
           return;
         }
         const state = stateAt(progress, this.settings);
         this.present(state.incoming ? id : from, state);
         if (state.incoming) doCut();
-        if (this.stop === null) return; // onCut started something else
+        if (this.stop !== mine) return; // onCut started something else
         onFrame?.(progress, state);
         this.frame = requestAnimationFrame(tick);
       };
@@ -345,6 +396,10 @@ export class DepthTransition {
     const unit = Math.max(this.canvas.clientWidth / 1920, this.canvas.clientHeight / 1080);
     const sigma = state.blur * 0.3 * unit;
     el.style.filter = sigma > 0.05 ? `blur(${sigma.toFixed(2)}px)` : '';
+    if (this.options.fadeContent) {
+      const shown = clamp01((state.wipe - 0.1) / 0.55); // follows the colour: gone once most of the picture is covered
+      el.style.opacity = shown < 1 ? shown.toFixed(3) : '';
+    }
     if (state.scale > 1.0005) {
       const box = this.canvas.getBoundingClientRect(); // zoom around the middle of the picture, not of the element
       if (!el.style.transform) {

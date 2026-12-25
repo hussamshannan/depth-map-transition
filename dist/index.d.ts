@@ -20,6 +20,8 @@ export type Mark = 'bar' | 'dot' | 'plus' | CanvasImageSource;
 export interface Options extends Partial<Settings> {
     /** Page content that should blur and zoom together with the picture. */
     content?: HTMLElement | null;
+    /** Also fade the content out before the cut and in after it, so solid blocks do not hide the picture. Default false. */
+    fadeContent?: boolean;
     /** Upper limit for device pixel ratio. Default 2. */
     maxPixelRatio?: number;
     /** Follow the visitor's "reduce motion" setting and switch scenes without the effect. Default true. */
@@ -28,6 +30,14 @@ export interface Options extends Partial<Settings> {
 export interface GoOptions {
     /** Runs once at the cut, while the picture hides everything. Change the page content or the route here. */
     onCut?: () => void;
+    /**
+     * Start right away, then stay covered at the cut until this is done. Use it when the next page or scene is
+     * still loading: the scene only has to be loaded by the time the promise resolves. If the promise fails,
+     * the old scene comes back, `onCut` does not run, and `go` rejects with the same error.
+     */
+    wait?: Promise<unknown>;
+    /** Play even when the scene is already on screen, for two pages that share a picture. */
+    replay?: boolean;
     /** Runs on every drawn frame with the progress, 0 to 1. */
     onFrame?: (progress: number, state: FrameState) => void;
 }
@@ -70,9 +80,11 @@ export declare class DepthTransition {
     show(id: string): void;
     /**
      * Transition to a loaded scene. Resolves true when it finished, false when another `go`, `show` or `seek`
-     * took over. `onCut` always runs exactly once, whatever happens, so it is safe to change the route in it.
+     * took over. `onCut` runs exactly once, also when the transition is interrupted, so it is safe to change the
+     * route in it. The one exception is a `wait` that failed or had not finished yet.
+     * Pass a function instead of a name when the name is only known once `wait` is done.
      */
-    go(id: string, { onCut, onFrame }?: GoOptions): Promise<boolean>;
+    go(target: string | (() => string), { onCut, onFrame, wait, replay }?: GoOptions): Promise<boolean>;
     /** Draw one moment between two loaded scenes, from 0 to 1. Use it to tie the effect to scroll or a slider. */
     seek(from: string, to: string, progress: number): void;
     /** Change settings at any time, also in the middle of a transition. */

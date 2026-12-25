@@ -25,7 +25,7 @@ npm install
 npm run demo      # http://localhost:4321
 ```
 
-Move between pages, drag the slider to see any moment, change every setting with **Tweak**, try your logo in the ring, and add your own images. An image gets its depth map in the browser, after a one-time download of the model. The code is in [`demo/`](demo) and uses the package the way a site would. [`examples/basic`](examples/basic) is the smallest version, one HTML file.
+Move between pages, drag the slider to see any moment, change every setting with **Tweak**, try your logo in the ring, and add your own images. The [multi-page site](https://hussamshannan.github.io/depth-map-transition/demo/site/) shows the effect between real pages. An image gets its depth map in the browser, after a one-time download of the model. The code is in [`demo/`](demo), with the multi-page site in [`demo/site/`](demo/site). [`examples/basic`](examples/basic) is the smallest version, one HTML file.
 
 ## Install
 
@@ -73,6 +73,49 @@ await stage.go('about', {
   onCut: () => renderAboutPage(), // the picture is fully covered now, so swap the page here
 });
 ```
+
+## Between pages, without a reload
+
+For sites made of ordinary HTML pages. Links are caught, the next page is fetched, and its content is swapped in at the cut, the way Barba.js does it. The browser never reloads, and the picture never goes away.
+
+On every page, mark the part that changes and say which picture it has:
+
+```html
+<header>…stays in place…</header>
+
+<main data-depth-page
+      data-depth-image="/scenes/road.jpg"
+      data-depth-map="/scenes/road.depth.jpg"
+      data-depth-focus="0.42 0.5">
+  …changes…
+</main>
+```
+
+Then start it once, from a module script that every page loads:
+
+```ts
+import { startPages } from 'depth-map-transition/pages';
+
+const pages = startPages({
+  play: true,                                  // false changes pages at once, still without a reload
+  onLeave: ({ container }, to) => {},          // stop what the old page started
+  onEnter: ({ container, url }) => {},         // start the new page's scripts; also runs for the first page
+});
+
+pages.play = false;                            // change it at any time
+pages.go('/about');                            // follow a link from code
+```
+
+What it takes care of:
+
+- **Back and forward** play the effect and return to where the visitor had scrolled.
+- **Slow pages.** The effect starts on the click. If the next page is not there yet, the screen stays covered, with the colours moving, until it is.
+- **Fast clicking.** A transition is never cut short. The last page asked for comes next.
+- **Prefetching** when the pointer or the keyboard focus reaches a link.
+- **Everything else stays normal:** new tabs, downloads, other sites, links inside a page, missing pages, and visitors without JavaScript.
+- **Accessibility:** focus moves to the new content, the new title is announced, and "reduce motion" is respected.
+
+On a link, `data-depth-play="false"` skips the effect and `data-depth-ignore` leaves the link to the browser. A clip goes in `data-depth-video`. Two pages may share a picture. Scripts inside the part that changes do not run when it is swapped in, so start them in `onEnter`.
 
 ## React
 
@@ -168,7 +211,7 @@ Pass these to the constructor, to `stage.set({ … })` at any time, or to `setti
 | `ringWidth` | `212` | Thickness of the ring |
 | `markSpacing` | `40` | Distance between the marks |
 
-Constructor only: `content`, `maxPixelRatio` (default 2) and `respectReducedMotion` (default true).
+Constructor only: `content`, `fadeContent` (default false), `maxPixelRatio` (default 2) and `respectReducedMotion` (default true).
 
 **Your own mark.** The ring repeats a small bar. To use a logo, give `setMark` (or `mark` in React) a loaded image with a transparent background. Its shape is drawn in white.
 
@@ -185,7 +228,7 @@ stage.setMark(logo); // or 'bar', 'dot', 'plus'
 | --- | --- |
 | `load(id, scene)` | Load a scene. Calling it twice is fine |
 | `show(id)` | Put a scene on screen without the effect |
-| `go(id, { onCut, onFrame })` | Play the transition. Resolves `true` when it finished, `false` when a newer call took over |
+| `go(id, { onCut, onFrame, wait, replay })` | Play the transition. Resolves `true` when it finished, `false` when a newer call took over. `wait` is a promise that holds the cover until something has loaded |
 | `seek(from, to, progress)` | Draw one moment, 0 to 1. For scroll or a slider |
 | `set(settings)`, `get()` | Change or read the settings |
 | `setMark(mark)`, `setContent(element)` | Change the mark or the content that moves along |
@@ -193,7 +236,7 @@ stage.setMark(logo); // or 'bar', 'dot', 'plus'
 | `current`, `running`, `supported` | What is on screen, whether it is moving, whether WebGL 2 works |
 | `destroy()` | Free everything |
 
-In `go`, `onCut` runs exactly once, even if the transition is interrupted, so it is a safe place to change the route.
+In `go`, `onCut` runs exactly once, even if the transition is interrupted, so it is a safe place to change the route. The only exception is a `wait` that failed or had not finished.
 
 ## How it works
 

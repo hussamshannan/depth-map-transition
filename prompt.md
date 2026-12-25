@@ -14,7 +14,7 @@ One canvas must live **above** whatever changes between pages. If it unmounts on
 
 ## Ask or find out first
 
-- Framework and router: Next.js App Router, React with another router, or no framework.
+- Framework and router: Next.js App Router, React with another router, separate HTML pages (static site, WordPress, Laravel, Astro without its router), or a single page without a framework.
 - Which routes or sections get a scene, and which picture each one uses.
 - Whether the pictures are known at build time (make depth maps with the command) or uploaded by visitors (make them in the browser).
 
@@ -43,7 +43,12 @@ class DepthTransition {
   unload(id: string): void;
   has(id: string): boolean;
   show(id: string): void;                             // no effect
-  go(id: string, o?: { onCut?: () => void; onFrame?: (progress: number, state: FrameState) => void }): Promise<boolean>;
+  go(id: string | (() => string), o?: {
+    onCut?: () => void;
+    onFrame?: (progress: number, state: FrameState) => void;
+    wait?: Promise<unknown>;                          // stay covered at the cut until this is done
+    replay?: boolean;                                 // play even if the scene is already on screen
+  }): Promise<boolean>;
   seek(from: string, to: string, progress: number): void;  // 0 to 1, for scroll or a slider
   set(settings: Partial<Settings>): void;
   get(): Settings;
@@ -60,11 +65,23 @@ type Scene =
   | { video: string; focus?: readonly [number, number] };                  // the .depth.mp4 file
 interface Options extends Partial<Settings> {
   content?: HTMLElement | null;      // blurs and zooms with the picture
+  fadeContent?: boolean;             // false; also fade it, so solid blocks do not hide the picture
   maxPixelRatio?: number;            // 2
   respectReducedMotion?: boolean;    // true
 }
 const DEFAULTS: Settings; const PALETTES: Record<'original' | 'ember' | 'glacier' | 'orchard' | 'silver', readonly string[]>;
 function stateAt(progress: number, settings?: Settings): FrameState;       // pure, no DOM
+
+// depth-map-transition/pages   (separate HTML pages, like Barba.js)
+startPages(options?: Omit<Options, 'content'> & {
+  canvas?: HTMLCanvasElement | string;                // left out: a full-screen canvas is added
+  container?: string;                                 // '[data-depth-page]'
+  play?: boolean | ((from: URL, to: URL) => boolean); // true
+  prefetch?: boolean; keep?: number; mark?: Mark;     // true, 6 pictures, 'bar'
+  onLeave?: (from: { url: URL; container: HTMLElement }, to: URL) => void;
+  onEnter?: (page: { url: URL; container: HTMLElement }, from: URL | null) => void;
+  onDone?: (page: { url: URL; container: HTMLElement }) => void;
+}): DepthPages;                                       // .play, .go(url, { play }), .prefetch(url), .running, .ready, .stage, .destroy()
 
 // depth-map-transition/react
 <DepthStage scenes={Record<string, Scene>} initial={string} settings? options? mark? canvasStyle? canvasClassName? contentClassName? onError?>
@@ -86,6 +103,20 @@ The defaults reproduce the original design. Only change them when the person ask
 - "Use our brand": six brand colours in `palette`, light to dark to light so the loop has no hard step, and `setMark(logoImage)`.
 - "Calmer": `blur: 25, zoom: 0.1, ring: 0`.
 
+## Recipe: separate HTML pages
+
+Use `depth-map-transition/pages`. Do not write your own fetch and swap code.
+
+1. In the shared layout or in every page, give the element that changes `data-depth-page`, `data-depth-image`, `data-depth-map` and, if needed, `data-depth-focus="x y"`. For a clip, use `data-depth-video`. Paths are relative to that page.
+2. Keep the header, footer and scripts **outside** that element.
+3. Load one module script on every page: `import { startPages } from 'depth-map-transition/pages'; startPages();`
+4. Move code that sets up page content (sliders, forms, analytics page views) into `onEnter`, and its clean-up into `onLeave`. Scripts inside the swapped element do not run.
+5. Put the background colour on `html`, so it does not cover the canvas.
+
+Links stay plain `<a href>`. Leave out a link with `data-depth-ignore`, for example logout or a page with a different layout. To offer an on and off switch, set `pages.play`. A page without the container, a non-HTML answer or a network error becomes a normal page load.
+
+`demo/site/` is a working example. Do **not** use this in Next.js or another client-side router: they own the links there.
+
 ## Recipe: Next.js App Router
 
 Copy `examples/next/components/stage.tsx` from this repository and change its `scenes`, keyed by pathname. It exports `Stage`, for `app/layout.tsx`, and `DepthLink`, a drop-in for `next/link`. It already handles new-tab clicks, the back button, preloading on hover, and opening any route directly. The core of it:
@@ -102,7 +133,7 @@ void go(href, { onCut: () => router.push(href) });
 
 Wrap the routes in `<DepthStage>` and navigate in `onCut`: `go(path, { onCut: () => navigate(path) })`. For back and forward, watch the location in an effect and call `go(pathname)` when it differs from `scene`.
 
-## Recipe: no framework
+## Recipe: one page, no framework
 
 ```ts
 const stage = new DepthTransition(canvas, { content: document.querySelector('main') });
@@ -141,7 +172,7 @@ The first call downloads about 38 MB. Show progress, and do not start it before 
 - Create the engine in the browser only: in an effect or event, never while rendering on a server. `DepthStage` does this for you.
 - `await load(id)` before `go`, `show` or `seek`, or they throw. In React, `go` loads by itself.
 - Do not change the page before calling `go`, or after its promise resolves. Change it in `onCut`.
-- `go` resolves `false` when a newer call replaced it. That is normal. `onCut` still ran once.
+- `go` resolves `false` when a newer call replaced it. That is normal. `onCut` still ran once, unless its `wait` had not finished.
 - Call `destroy()` when a stage you created yourself goes away.
 - Keep the React `scenes` object outside the component.
 - Do not turn off `respectReducedMotion`.
@@ -159,6 +190,8 @@ The first call downloads about 38 MB. Show progress, and do not start it before 
 | No animation at all, pages just switch | "Reduce motion" is on, or WebGL 2 is missing: check `stage.supported` |
 | The transition cuts off or restarts from nothing | The stage unmounts on navigation. Move it above the routes |
 | The text changes before or after the cover | Navigation is outside `onCut`, or the page is slow to load: prefetch it |
+| Everything reloads on a click, with `startPages` | The next page has no `data-depth-page`, or answers with an error or a redirect to another site |
+| A slider or form is dead after a page change | Its script ran only on the first page. Start it in `onEnter` |
 | Colour arrives in the wrong order | The depth map is inverted: set `reverse: true` |
 | A fixed header jumps | It is inside the content element. Move it outside |
 | Video stays still on iPhone | Low power mode stops video. The first frame still shows |
@@ -175,4 +208,4 @@ The first call downloads about 38 MB. Show progress, and do not start it before 
 
 ## Where things are
 
-`src/timeline.ts` timing and numbers, `src/shaders.ts` the look, `src/index.ts` the engine, `src/react.ts` React, `src/depth.ts` depth in the browser, `bin/depth-map.mjs` the command, `demo/` a full page with every setting, `examples/basic` the smallest page, `examples/next` a Next.js app. The README explains how the effect works.
+`src/timeline.ts` timing and numbers, `src/shaders.ts` the look, `src/index.ts` the engine, `src/pages.ts` page changes for HTML sites, `src/react.ts` React, `src/depth.ts` depth in the browser, `bin/depth-map.mjs` the command, `demo/` a full page with every setting, `demo/site` separate pages, `examples/basic` the smallest page, `examples/next` a Next.js app. The README explains how the effect works.
