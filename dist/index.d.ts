@@ -22,7 +22,7 @@ export interface Options extends Partial<Settings> {
     content?: HTMLElement | null;
     /** Also fade the content out before the cut and in after it, so solid blocks do not hide the picture. Default false. */
     fadeContent?: boolean;
-    /** Upper limit for device pixel ratio. Default 2. */
+    /** Upper limit for device pixel ratio. Default 2 while something moves and 3 for a photo at rest. */
     maxPixelRatio?: number;
     /** Follow the visitor's "reduce motion" setting and switch scenes without the effect. Default true. */
     respectReducedMotion?: boolean;
@@ -143,7 +143,10 @@ export declare class DepthTransition {
     private texture;
     private upload;
     private uploadMark;
-    /** Match the drawing size to the element. Returns false while the canvas has no size. */
+    /**
+     * Match the drawing size to the element. A photo at rest is drawn once, so it gets every pixel of the screen.
+     * Moving pictures get fewer. Returns false while the canvas has no size.
+     */
     private resize;
     private freeTargets;
     private pass;

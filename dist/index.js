@@ -51,6 +51,20 @@ async function picture(source) {
     });
     return image;
 }
+/**
+ * A big photo takes over 100 ms to decode when it is uploaded, long enough to freeze the effect. Decode it in the
+ * background instead. Null when it is small or the browser cannot: then the upload takes the image itself.
+ */
+async function decoded(source, image) {
+    if (typeof source !== 'string' || !(image instanceof HTMLImageElement) || image.naturalWidth * image.naturalHeight < 3e6)
+        return null;
+    try {
+        return await createImageBitmap(await (await fetch(source, { cache: 'force-cache' })).blob());
+    }
+    catch {
+        return null;
+    }
+}
 /** Safari only decodes videos that are muted, inline, in the page and told to play, so do all four everywhere. */
 async function clip(url) {
     const video = document.createElement('video');
@@ -327,24 +341,29 @@ export class DepthTransition {
     async fetch(id, scene) {
         const focus = scene.focus ?? [0.5, 0.5];
         let loaded;
+        let pixels = null;
         if (isVideo(scene)) {
             const video = await clip(scene.video);
             loaded = { video, focus, aspect: video.videoWidth / ((video.videoHeight * 2) / 3), seen: -1 };
         }
         else {
             const [image, depth] = await Promise.all([picture(scene.image), picture(scene.depth)]);
+            if (this.gl)
+                pixels = await decoded(scene.image, image);
             const [w, h] = 'naturalWidth' in image ? [image.naturalWidth, image.naturalHeight] : [image.width, image.height];
             loaded = { image, depth, focus, aspect: w / h, seen: -1 };
         }
         if (this.dead) {
             loaded.video?.remove();
+            pixels?.close();
             return;
         }
         if (loaded.video && !this.running)
             loaded.video.pause();
         this.scenes.set(id, loaded);
         if (this.gl)
-            this.upload(loaded);
+            this.upload(loaded, pixels);
+        pixels?.close();
     }
     need(id) {
         if (this.dead)
@@ -432,7 +451,7 @@ export class DepthTransition {
                 canvas.style.background = `url("${image.src}") ${scene.focus[0] * 100}% ${scene.focus[1] * 100}% / cover`;
             return;
         }
-        if (gl.isContextLost() || !scene.textures || !this.resize())
+        if (gl.isContextLost() || !scene.textures || !this.resize(s === CLEAR && !scene.video && !this.shape))
             return;
         const o = this.settings;
         const ratio = this.width / this.canvas.clientWidth;
@@ -548,8 +567,15 @@ export class DepthTransition {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         return texture;
     }
-    upload(scene) {
-        scene.textures = [this.texture(scene.image ?? null), this.texture(scene.depth ?? null)];
+    upload(scene, pixels) {
+        scene.textures = [this.texture(pixels ?? scene.image ?? null), this.texture(scene.depth ?? null)];
+        if (!scene.image)
+            return;
+        // smaller copies, so a photo larger than the screen stays smooth instead of shimmering
+        const gl = this.gl;
+        gl.bindTexture(gl.TEXTURE_2D, scene.textures[0]);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     }
     uploadMark() {
         const gl = this.gl;
@@ -582,13 +608,19 @@ export class DepthTransition {
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     }
-    /** Match the drawing size to the element. Returns false while the canvas has no size. */
-    resize() {
+    /**
+     * Match the drawing size to the element. A photo at rest is drawn once, so it gets every pixel of the screen.
+     * Moving pictures get fewer. Returns false while the canvas has no size.
+     */
+    resize(calm) {
         const gl = this.gl;
         const { clientWidth, clientHeight } = this.canvas;
         if (!clientWidth || !clientHeight)
             return false;
-        const ratio = this.quality * Math.min(devicePixelRatio || 1, this.options.maxPixelRatio ?? 2, 2560 / Math.max(clientWidth, clientHeight));
+        const long = Math.max(clientWidth, clientHeight);
+        const ratio = calm
+            ? Math.min(devicePixelRatio || 1, this.options.maxPixelRatio ?? 3, 3840 / long)
+            : this.quality * Math.min(devicePixelRatio || 1, this.options.maxPixelRatio ?? 2, 2560 / long);
         const w = Math.max(1, Math.round(clientWidth * ratio));
         const h = Math.max(1, Math.round(clientHeight * ratio));
         if (w === this.width && h === this.height)

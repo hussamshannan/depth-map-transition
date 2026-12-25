@@ -7,11 +7,11 @@
 <meta name="description" content="One person, one cliff and a lot of water.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="../loader.css?v=0.7.9">
-<link rel="stylesheet" href="site.css?v=0.7.9">
+<link rel="stylesheet" href="../loader.css?v=0.8.0">
+<link rel="stylesheet" href="site.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading'); setTimeout(() => { if (!document.getElementById('loader')) document.documentElement.classList.remove('loading'); }, 8000);</script>
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.9" } }</script>
-<script type="module" src="site.js?v=0.7.9"></script>
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.8.0" } }</script>
+<script type="module" src="site.js?v=0.8.0"></script>
 </head>
 <body>
 <header>
@@ -24,20 +24,27 @@
 <main data-depth-page>
   <picture data-depth-scene hidden>
     <source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg" data-depth-map="../media/jet-mobile.depth.jpg" data-depth-focus="0.85 0.5">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/cliff-4k.jpg" data-depth-map="../media/cliff.depth.jpg" data-depth-focus="0.6 0.6">
     <img src="../media/cliff.jpg" data-depth-map="../media/cliff.depth.jpg" data-depth-focus="0.6 0.6" crossorigin alt="">
   </picture>
   <section class="hero"><h1><span class="wide">Stand at the edge</span><span class="small">Leave the cloud</span></h1></section>
   <article style="--low: #ead8c6; --high: #b7d9dd">
-    <p class="lead"><span class="wide">One person, one cliff and a lot of water.</span><span class="small">One jet, one cloud and a lot of air.</span></p>
+    <span class="word one wide" style="--em: 2.36" aria-hidden="true">Stand</span>
+    <span class="word one small" style="--em: 2.29" aria-hidden="true">Leave</span>
+    <span class="word two wide" style="--em: 2.11" aria-hidden="true">edge</span>
+    <span class="word two small" style="--em: 2.18" aria-hidden="true">cloud</span>
+    <p class="micro lead"><b><span class="wide">Cliff</span><span class="small">Jet</span></b> <span class="wide">One person, one cliff and a lot of water.</span><span class="small">One jet, one cloud and a lot of air.</span></p>
+    <p class="micro count"><span class="wide">4 of 6</span><span class="small">3 of 5</span></p>
     <div class="text">
       <p><span class="wide">The figure is the smallest thing here and the first thing you find. Everything else, the rock, the waves and the hills, only shows how far away the rest of the world is.</span><span class="small">It comes out of the white at full speed, and for a second only the nose is sharp. The wings are still on their way.</span></p>
       <p>The effect works from front to back. <span class="wide">Watch the cliff change first, then the waves behind it, and the hills last of all.</span><span class="small">Watch the jet change first, then the cloud behind it.</span></p>
     </div>
+    <p class="micro credit"><b>Photo</b> <span class="wide">Austin Neill, Unsplash</span><span class="small">Cook Aynne, Unsplash</span><br><span class="wide">3602 × 2392</span><span class="small">2307 × 2976</span></p>
+    <p class="micro map"><b>Depth map</b> <span class="wide">924 × 616, 19 KB</span><span class="small">518 × 924, 23 KB</span><br>White is near, black is far</p>
     <a class="go" data-depth-expand href="silk.html">
+      <span class="micro"><b>Next: <span class="wide">Silk</span><span class="small">Rider</span></b> <span class="wide">Follow the dancer</span><span class="small">Down to the road</span></span>
       <picture><source media="(max-width: 700px)" srcset="../media/rider-mobile.jpg"><img src="../media/silk.jpg" alt="" loading="lazy" style="--focus: 50% 50%"></picture>
-      <span><span class="wide">Follow the dancer</span><span class="small">Down to the road</span></span>
     </a>
-    <small>Sample text. <span class="wide">Photo: Austin Neill, Unsplash.</span><span class="small">Photo: Cook Aynne, Unsplash.</span></small>
   </article>
 </main>
 </body>

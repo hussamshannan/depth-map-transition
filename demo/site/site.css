@@ -34,15 +34,38 @@ nav [aria-current] { opacity: 1; }
 .hero { position: relative; display: flex; align-items: end; height: 100vh; height: 100svh; padding: 0 var(--edge) 118px; background: linear-gradient(#0007, #0005 5%, #0002 14%, #0000 26%, #0000 50%, #0005 72%, #000b); }
 h1 { margin: 0; font-size: clamp(28px, 2.4vw, 44px); line-height: 1.1; letter-spacing: -.015em; font-weight: 500; text-shadow: 0 0 2px #0006, 0 1px 18px #0009; text-wrap: balance; }
 
-article { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 16px; padding: 120px var(--edge) 16px; color: var(--ink); background: linear-gradient(var(--paper) 45%, var(--low) 82%, var(--high)); }
-.lead { grid-column: 1 / span 4; color: var(--soft); }
-.text { grid-column: 7 / span 5; font-size: 20px; line-height: 1.45; letter-spacing: -.01em; }
-.text p + p { margin-top: 1.1em; }
-.go { grid-column: 3 / -3; margin: 130px 0 120px; }
-.go img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: var(--focus, 50% 50%); }
+/* The page below the picture is set in three sizes: huge words behind everything, the text, and tiny notes around it.
+   --em is how wide a word is at 1em, so every word can be as wide as the screen. */
+article { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 16px; align-items: start; overflow: clip; padding: 28px var(--edge) 27vw; color: var(--ink); background: linear-gradient(var(--paper) 40%, var(--low) 78%, var(--high)); box-shadow: 0 2px var(--high); /* covers a part of a pixel at the end of the page */ }
+article > * { position: relative; }
+.word { --most: 43vw; position: absolute; font-size: min(var(--most), 98vw / var(--em)); line-height: .76; letter-spacing: -.075em; white-space: nowrap; pointer-events: none; user-select: none; }
+.one { left: -1.8vw; top: 5vw; color: #dfe3e5; }
+.two { right: .07em; bottom: 9vw; color: #fff; opacity: .55; }
+.micro { font-size: 11px; line-height: 1.4; color: var(--soft); }
+.micro b { display: block; font-weight: 500; color: var(--ink); }
+.lead { grid-column: 1 / span 3; }
+.count { grid-column: 11 / -1; text-align: right; }
+.text { grid-column: 3 / span 4; margin-top: 21vw; font-size: 18px; line-height: 1.45; letter-spacing: -.01em; text-wrap: pretty; }
+.text p + p { margin-top: 1em; }
+.credit { grid-column: 8 / span 2; margin-top: calc(21vw + 5px); }
+.map { grid-column: 10 / -1; margin-top: calc(21vw + 5px); }
+.go { grid-column: 3 / -1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0 16px; align-items: end; margin: 10vw calc(-1 * var(--edge)) 0 0; }
+.go .micro { grid-column: 1 / span 2; }
+.go picture { grid-column: 3 / -1; padding-bottom: 19px; background: repeating-linear-gradient(90deg, #14181a 0 1px, #0000 1px calc((100% - 1px) / 94)) 0 100% / 100% 7px no-repeat; }
+.go img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: var(--focus, 50% 50%); }
+.go:hover { text-decoration: none; }
+.go:hover .micro { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .small { display: none !important; }
-.go span { display: block; padding-top: 38px; background: repeating-linear-gradient(90deg, #14181a 0 1px, #0000 1px calc((100% - 1px) / 48)) 0 12px / 100% 7px no-repeat; }
-small { grid-column: 1 / -1; font-size: inherit; }
+
+/* The words are the farthest layer, so they move slower than the page. Browsers without scroll timelines keep them still. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .one { animation: far linear both; animation-timeline: view(); }
+    .two { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+}
+@keyframes far { from { translate: 0 -9vw; } to { translate: 0 11vw; } }
+@keyframes rise { from { translate: 0 -12vw; } to { translate: 0 0; } }
 
 /* Phones: fewer pages in the menu, tall pictures, and links as wide as the screen */
 @media (max-width: 700px) {
@@ -60,10 +83,20 @@ small { grid-column: 1 / -1; font-size: inherit; }
   nav:has(> :nth-child(7)[aria-current]), nav > :nth-child(7) { --at: 5; }
   .hero { padding-bottom: 108px; }
   h1 { font-size: clamp(32px, 10vw, 44px); line-height: 1.04; letter-spacing: -.025em; }
-  article { display: block; padding-top: 56px; font-size: 14px; }
-  .text { margin-top: 24px; font-size: 18px; }
-  .go { display: block; margin: 64px calc(-1 * var(--edge)) 56px; }
+  .word.small { display: block !important; }
+  article { padding: 24px var(--edge) 40vw; background-image: linear-gradient(var(--paper) 45%, var(--low) 80%, var(--high)); }
+  .word { --most: 62vw; }
+  .one { top: 15vw; }
+  .two { bottom: 14vw; }
+  .micro { font-size: 12px; }
+  .lead { grid-column: 1 / span 8; }
+  .count { grid-column: 10 / -1; }
+  .text { grid-column: 3 / -1; margin-top: 48vw; font-size: 17px; }
+  .credit { grid-column: 3 / span 5; margin-top: 32px; }
+  .map { grid-column: 8 / -1; margin-top: 32px; }
+  .go { display: block; margin-top: 22vw; }
+  .go picture { display: block; }
+  .go .micro { display: block; padding: 0 0 12px; font-size: 13px; }
   .go img { aspect-ratio: 4 / 5; object-position: 50% 50%; }
-  .go span { margin: 0 var(--edge); font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { nav::before { transition: none; } }

@@ -60,7 +60,7 @@ export function loading({ image, depth, focus = [0.5, 0.5], still, place }) {
   let frame = 0;
   let last = performance.now();
 
-  picture(image.replace(/\.(\w+)(\?.*)?$/, '.tiny.jpg')).then((tiny) => {
+  picture(image.replace(/(-4k)?\.(\w+)(\?.*)?$/, '.tiny.jpg')).then((tiny) => {
     // the light of the picture falls on the paper, as it does on the page
     const c = Object.assign(document.createElement('canvas'), { width: 1, height: 2 });
     const x = c.getContext('2d', { willReadFrequently: true });

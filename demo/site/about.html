@@ -7,11 +7,11 @@
 <meta name="description" content="What happens between a click and the next page.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="../loader.css?v=0.7.9">
-<link rel="stylesheet" href="site.css?v=0.7.9">
+<link rel="stylesheet" href="../loader.css?v=0.8.0">
+<link rel="stylesheet" href="site.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading'); setTimeout(() => { if (!document.getElementById('loader')) document.documentElement.classList.remove('loading'); }, 8000);</script>
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.9" } }</script>
-<script type="module" src="site.js?v=0.7.9"></script>
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.8.0" } }</script>
+<script type="module" src="site.js?v=0.8.0"></script>
 </head>
 <body>
 <header>
@@ -24,20 +24,24 @@
 <main data-depth-page>
   <picture data-depth-scene hidden>
     <source media="(max-width: 700px)" srcset="../media/dune-mobile.jpg" data-depth-map="../media/dune-mobile.depth.jpg">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/steel-4k.jpg" data-depth-map="../media/steel.depth.jpg" data-depth-focus="0.55 0.5">
     <img src="../media/steel.jpg" data-depth-map="../media/steel.depth.jpg" data-depth-focus="0.55 0.5" crossorigin alt="">
   </picture>
   <section class="hero"><h1>One picture, many pages</h1></section>
   <article style="--low: #f3cfc6; --high: #c9dfe4">
-    <p class="lead">What happens between a click and the next page.</p>
+    <span class="word one" style="--em: 2.29" aria-hidden="true">Many</span>
+    <span class="word two" style="--em: 2.49" aria-hidden="true">pages</span>
+    <p class="micro lead"><b>About</b> What happens between a click and the next page.</p>
     <div class="text">
       <p>A click starts the effect at once and fetches the next page at the same moment. If the page is slow, the picture stays covered and the colours keep moving until it arrives. At the cut the new text is swapped in, the address and the title change, and the picture clears.</p>
       <p>A page needs one thing: a main element that says which picture and which depth map it has. Links stay ordinary links, so search engines, new tabs and visitors without JavaScript all get normal pages.</p>
     </div>
+    <p class="micro credit"><b>Photo</b> <span class="wide">Pierre Châtel-Innocenti, Unsplash</span><span class="small">Iurii Ivashchenko, Pexels</span><br><span class="wide">6000 × 4000</span><span class="small">2848 × 4288</span></p>
+    <p class="micro map"><b>Depth map</b> <span class="wide">924 × 616, 25 KB</span><span class="small">518 × 924, 13 KB</span><br>White is near, black is far</p>
     <a class="go" data-depth-expand href="./">
-      <picture><source media="(max-width: 700px)" srcset="../media/cat-mobile.jpg"><img src="../media/coast.jpg" alt="" loading="lazy"></picture>
-      <span>Back to the coast</span>
+      <span class="micro"><b>Next: <span class="wide">Coast</span><span class="small">Cat</span></b> Back to the start</span>
+      <picture><source media="(max-width: 700px)" srcset="../media/cat-mobile.jpg"><source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/coast-4k.jpg"><img src="../media/coast.jpg" alt="" loading="lazy"></picture>
     </a>
-    <small>Sample text. <span class="wide">Photo: Pierre Châtel-Innocenti, Unsplash.</span><span class="small">Photo: Iurii Ivashchenko, Pexels.</span></small>
   </article>
 </main>
 </body>

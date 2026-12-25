@@ -7,11 +7,11 @@
 <meta name="description" content="White terraces under a flat blue sky.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="../loader.css?v=0.7.9">
-<link rel="stylesheet" href="site.css?v=0.7.9">
+<link rel="stylesheet" href="../loader.css?v=0.8.0">
+<link rel="stylesheet" href="site.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading'); setTimeout(() => { if (!document.getElementById('loader')) document.documentElement.classList.remove('loading'); }, 8000);</script>
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.9" } }</script>
-<script type="module" src="site.js?v=0.7.9"></script>
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.8.0" } }</script>
+<script type="module" src="site.js?v=0.8.0"></script>
 </head>
 <body>
 <header>
@@ -24,24 +24,31 @@
 <main data-depth-page>
   <picture data-depth-scene hidden>
     <source media="(max-width: 700px)" srcset="../media/horse-mobile.jpg" data-depth-map="../media/horse-mobile.depth.jpg">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/curve-4k.jpg" data-depth-map="../media/curve.depth.jpg" data-depth-focus="0.6 0.5">
     <img src="../media/curve.jpg" data-depth-map="../media/curve.depth.jpg" data-depth-focus="0.6 0.5" crossorigin alt="">
   </picture>
   <section class="hero"><h1><span class="wide">Follow the curve</span><span class="small">Catch the light</span></h1></section>
   <article style="--low: #e6dfe8; --high: #bfe0ea">
-    <p class="lead"><span class="wide">White terraces under a flat blue sky.</span><span class="small">A quiet look out of the dark.</span></p>
+    <span class="word one wide" style="--em: 2.44" aria-hidden="true">Follow</span>
+    <span class="word one small" style="--em: 2.37" aria-hidden="true">Catch</span>
+    <span class="word two wide" style="--em: 2.22" aria-hidden="true">curve</span>
+    <span class="word two small" style="--em: 1.65" aria-hidden="true">light</span>
+    <p class="micro lead"><b><span class="wide">Curve</span><span class="small">Horse</span></b> <span class="wide">White terraces under a flat blue sky.</span><span class="small">A quiet look out of the dark.</span></p>
+    <p class="micro count"><span class="wide">2 of 6</span><span class="small">2 of 5</span></p>
     <div class="text">
       <p><span class="wide">Nothing here turns a corner. The wall bends, the railing bends with it, and the shade underneath keeps its lines straight, as if someone had to.</span><span class="small">The horse stands still and the light does the rest. It runs along the neck, stops at the ears, and leaves everything behind them in the dark.</span></p>
       <p>Now press the back button in your browser. The effect plays again, the right picture comes back, and the page returns to the place you had scrolled to.</p>
     </div>
+    <p class="micro credit"><b>Photo</b> <span class="wide">Parrish Freeman, Unsplash</span><span class="small">Luisa Peter, Unsplash</span><br><span class="wide">6000 × 4000</span><span class="small">3589 × 5450</span></p>
+    <p class="micro map"><b>Depth map</b> <span class="wide">924 × 616, 29 KB</span><span class="small">518 × 924, 31 KB</span><br>White is near, black is far</p>
     <a class="go wide" data-depth-expand href="dome.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/dome-mobile.jpg"><img src="../media/dome.jpg" alt="" loading="lazy" style="--focus: 50% 55%"></picture>
-      <span>Step inside</span>
+      <span class="micro"><b>Next: Dome</b> Step inside</span>
+      <picture><source media="(max-width: 700px)" srcset="../media/dome-mobile.jpg"><source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/dome-4k.jpg"><img src="../media/dome.jpg" alt="" loading="lazy" style="--focus: 50% 55%"></picture>
     </a>
     <a class="go small" data-depth-expand href="cliff.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy"></picture>
-      <span>Look up</span>
+      <span class="micro"><b>Next: Jet</b> Look up</span>
+      <picture><source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg"><source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/cliff-4k.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy"></picture>
     </a>
-    <small>Sample text. <span class="wide">Photo: Parrish Freeman, Unsplash.</span><span class="small">Photo: Luisa Peter, Unsplash.</span></small>
   </article>
 </main>
 </body>

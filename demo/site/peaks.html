@@ -7,11 +7,11 @@
 <meta name="description" content="Dark grass and the last sun on the peaks.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="../loader.css?v=0.7.9">
-<link rel="stylesheet" href="site.css?v=0.7.9">
+<link rel="stylesheet" href="../loader.css?v=0.8.0">
+<link rel="stylesheet" href="site.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading'); setTimeout(() => { if (!document.getElementById('loader')) document.documentElement.classList.remove('loading'); }, 8000);</script>
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.9" } }</script>
-<script type="module" src="site.js?v=0.7.9"></script>
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.8.0" } }</script>
+<script type="module" src="site.js?v=0.8.0"></script>
 </head>
 <body>
 <header>
@@ -28,16 +28,22 @@
   </picture>
   <section class="hero"><h1><span class="wide">Walk to the light</span><span class="small">Follow the wind</span></h1></section>
   <article style="--low: #eadccf; --high: #c3cbe0">
-    <p class="lead"><span class="wide">Dark grass and the last sun on the peaks.</span><span class="small">A small boat, seen through the leaves.</span></p>
+    <span class="word one wide" style="--em: 2" aria-hidden="true">Walk</span>
+    <span class="word one small" style="--em: 2.44" aria-hidden="true">Follow</span>
+    <span class="word two wide" style="--em: 1.65" aria-hidden="true">light</span>
+    <span class="word two small" style="--em: 1.95" aria-hidden="true">wind</span>
+    <p class="micro lead"><b><span class="wide">Peaks</span><span class="small">Boat</span></b> <span class="wide">Dark grass and the last sun on the peaks.</span><span class="small">A small boat, seen through the leaves.</span></p>
+    <p class="micro count"><span class="wide">6 of 6</span><span class="small">5 of 5</span></p>
     <div class="text">
       <p><span class="wide">Down here the day is over. Up there it has a few minutes left, and one person has stopped in the grass to watch it go.</span><span class="small">The branches hold still and the water does not. Between them one sail goes home, in no hurry, and leaves a thin white line behind it.</span></p>
       <p>A video needs one more attribute than a photo does. If a browser cannot play it, or a visitor prefers less motion, the page shows a still picture instead.</p>
     </div>
+    <p class="micro credit"><b>Video</b> <span class="wide">@jonsoriginals, Instagram</span><span class="small">@harvon.x, Instagram</span><br><span class="wide">6.4 seconds, in a loop</span><span class="small">6.5 seconds, in a loop</span></p>
+    <p class="micro map"><b>Depth map</b> <span class="wide">160 frames, same file</span><span class="small">162 frames, same file</span><br>White is near, black is far</p>
     <a class="go" data-depth-expand href="about.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/dune-mobile.jpg"><img src="../media/steel.jpg" alt="" loading="lazy" style="--focus: 55% 50%"></picture>
-      <span>How this works</span>
+      <span class="micro"><b>Next: About</b> How this works</span>
+      <picture><source media="(max-width: 700px)" srcset="../media/dune-mobile.jpg"><source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/steel-4k.jpg"><img src="../media/steel.jpg" alt="" loading="lazy" style="--focus: 55% 50%"></picture>
     </a>
-    <small>Sample text. <span class="wide">Video: @jonsoriginals, Instagram.</span><span class="small">Video: @harvon.x, Instagram.</span></small>
   </article>
 </main>
 </body>

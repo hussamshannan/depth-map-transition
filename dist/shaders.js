@@ -31,7 +31,7 @@ void main() {
     c = texture(picture, vec2(q.x, clamp(q.y, .001, .999) * 2. / 3.)).rgb;
     d = texture(picture, vec2(q.x, (2. + clamp(q.y, .002, .998)) / 3.)).r;
   } else {
-    c = texture(picture, q).rgb;
+    c = texture(picture, q, -.5).rgb;                    // a little sharper than the browser would choose
     d = texture(depth, q).r;
   }
   d = pow(d, curve);

@@ -67,7 +67,7 @@ type Scene =
 interface Options extends Partial<Settings> {
   content?: HTMLElement | null;      // blurs and zooms with the picture
   fadeContent?: boolean;             // false; also fade it, so solid blocks do not hide the picture
-  maxPixelRatio?: number;            // 2
+  maxPixelRatio?: number;            // 2 while something moves, 3 for a photo at rest
   respectReducedMotion?: boolean;    // true
 }
 const DEFAULTS: Settings; const PALETTES: Record<'original' | 'ember' | 'glacier' | 'orchard' | 'silver', readonly string[]>;

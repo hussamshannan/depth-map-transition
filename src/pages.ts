@@ -53,7 +53,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** What a picture or canvas shows now, on a canvas of its own that stays where it is put. */
 function still(source: HTMLImageElement | HTMLCanvasElement, z: string): HTMLCanvasElement {
   const [w, h] = source instanceof HTMLImageElement ? [source.naturalWidth, source.naturalHeight] : [source.width, source.height];
-  const fit = Math.min(1, 2560 / Math.max(w, h));
+  const fit = Math.min(1, 3840 / Math.max(w, h));
   const copy = document.createElement('canvas');
   copy.width = Math.max(1, Math.round(w * fit));
   copy.height = Math.max(1, Math.round(h * fit));

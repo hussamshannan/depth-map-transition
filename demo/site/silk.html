@@ -7,11 +7,11 @@
 <meta name="description" content="One dancer and a sea made of cloth.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="../loader.css?v=0.7.9">
-<link rel="stylesheet" href="site.css?v=0.7.9">
+<link rel="stylesheet" href="../loader.css?v=0.8.0">
+<link rel="stylesheet" href="site.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading'); setTimeout(() => { if (!document.getElementById('loader')) document.documentElement.classList.remove('loading'); }, 8000);</script>
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.9" } }</script>
-<script type="module" src="site.js?v=0.7.9"></script>
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.8.0" } }</script>
+<script type="module" src="site.js?v=0.8.0"></script>
 </head>
 <body>
 <header>
@@ -28,16 +28,22 @@
   </picture>
   <section class="hero"><h1><span class="wide">Move with the silk</span><span class="small">Ride the rain</span></h1></section>
   <article style="--low: #dbe5ec; --high: #a9c3d4">
-    <p class="lead"><span class="wide">One dancer and a sea made of cloth.</span><span class="small">One headlight and a wet road.</span></p>
+    <span class="word one wide" style="--em: 2.24" aria-hidden="true">Move</span>
+    <span class="word one small" style="--em: 1.79" aria-hidden="true">Ride</span>
+    <span class="word two wide" style="--em: 1.22" aria-hidden="true">silk</span>
+    <span class="word two small" style="--em: 1.47" aria-hidden="true">rain</span>
+    <p class="micro lead"><b><span class="wide">Silk</span><span class="small">Rider</span></b> <span class="wide">One dancer and a sea made of cloth.</span><span class="small">One headlight and a wet road.</span></p>
+    <p class="micro count"><span class="wide">5 of 6</span><span class="small">4 of 5</span></p>
     <div class="text">
       <p><span class="wide">Nothing here is water. The cloth rises, she answers, and for a moment it is hard to say which of the two is leading.</span><span class="small">The road is grey, the sky is grey, and the lamp cuts a hole in both. Behind the visor, somebody has already decided not to turn back.</span></p>
       <p>This page has a video. Picture and depth are one file, so every frame knows what is near and what is far, <span class="wide">and she keeps dancing through the effect</span><span class="small">and the road keeps running through the effect</span>.</p>
     </div>
+    <p class="micro credit"><b>Video</b> cottonbro studio, Pexels<br><span class="wide">6 seconds, in a loop</span><span class="small">5 seconds, in a loop</span></p>
+    <p class="micro map"><b>Depth map</b> <span class="wide">150 frames, same file</span><span class="small">125 frames, same file</span><br>White is near, black is far</p>
     <a class="go" data-depth-expand href="peaks.html">
+      <span class="micro"><b>Next: <span class="wide">Peaks</span><span class="small">Boat</span></b> <span class="wide">Out into the grass</span><span class="small">Down to the lake</span></span>
       <picture><source media="(max-width: 700px)" srcset="../media/boat-mobile.jpg"><img src="../media/peaks.jpg" alt="" loading="lazy" style="--focus: 50% 50%"></picture>
-      <span><span class="wide">Out into the grass</span><span class="small">Down to the lake</span></span>
     </a>
-    <small>Sample text. Video: cottonbro studio, Pexels.</small>
   </article>
 </main>
 </body>

@@ -225,7 +225,7 @@ Pass these to the constructor, to `stage.set({ … })` at any time, or to `setti
 | `ringWidth` | `212` | Thickness of the ring |
 | `markSpacing` | `40` | Distance between the marks |
 
-Constructor only: `content`, `fadeContent` (default false), `maxPixelRatio` (default 2) and `respectReducedMotion` (default true).
+Constructor only: `content`, `fadeContent` (default false), `maxPixelRatio` (default 2 while something moves, 3 for a photo at rest) and `respectReducedMotion` (default true).
 
 **Your own mark.** The ring repeats a small bar. To use a logo, give `setMark` (or `mark` in React) a loaded image with a transparent background. Its shape is drawn in white.
 

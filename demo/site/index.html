@@ -7,11 +7,11 @@
 <meta name="description" content="The headland, just before the weather turned.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="../loader.css?v=0.7.9">
-<link rel="stylesheet" href="site.css?v=0.7.9">
+<link rel="stylesheet" href="../loader.css?v=0.8.0">
+<link rel="stylesheet" href="site.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading'); setTimeout(() => { if (!document.getElementById('loader')) document.documentElement.classList.remove('loading'); }, 8000);</script>
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.9" } }</script>
-<script type="module" src="site.js?v=0.7.9"></script>
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.8.0" } }</script>
+<script type="module" src="site.js?v=0.8.0"></script>
 </head>
 <body>
 <header>
@@ -24,20 +24,27 @@
 <main data-depth-page>
   <picture data-depth-scene hidden>
     <source media="(max-width: 700px)" srcset="../media/cat-mobile.jpg" data-depth-map="../media/cat-mobile.depth.jpg">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/coast-4k.jpg" data-depth-map="../media/coast.depth.jpg" data-depth-focus="0.72 0.5">
     <img src="../media/coast.jpg" data-depth-map="../media/coast.depth.jpg" data-depth-focus="0.72 0.5" crossorigin alt="">
   </picture>
   <section class="hero"><h1><span class="wide">Leave the shore</span><span class="small">Watch the dark</span></h1></section>
   <article style="--low: #ecd6c4; --high: #dde2dc">
-    <p class="lead"><span class="wide">The headland, just before the weather turned.</span><span class="small">One cat and one red lamp.</span></p>
+    <span class="word one wide" style="--em: 2.29" aria-hidden="true">Leave</span>
+    <span class="word one small" style="--em: 2.62" aria-hidden="true">Watch</span>
+    <span class="word two wide" style="--em: 2.23" aria-hidden="true">shore</span>
+    <span class="word two small" style="--em: 1.84" aria-hidden="true">dark</span>
+    <p class="micro lead"><b><span class="wide">Coast</span><span class="small">Cat</span></b> <span class="wide">The headland, just before the weather turned.</span><span class="small">One cat and one red lamp.</span></p>
+    <p class="micro count"><span class="wide">1 of 6</span><span class="small">1 of 5</span></p>
     <div class="text">
       <p><span class="wide">The path runs along the edge of the cliff and never quite decides whether it belongs to the land or the water. By noon the wind had made up its mind, and everyone else had gone home.</span><span class="small">It has heard something behind the wall. The ears went first, then the eyes, and now the whole room waits until it decides that it was nothing.</span></p>
       <p>Every page here is its own HTML file with its own address. Follow a link and look at the address bar: it changes, the title changes, and the browser never reloads. The picture behind the text stays alive the whole time.</p>
     </div>
+    <p class="micro credit"><b>Photo</b> <span class="wide">Anubhav Saxena, Unsplash</span><span class="small">Pejvak Samadani, Unsplash</span><br><span class="wide">5184 × 3456</span><span class="small">4000 × 6000</span></p>
+    <p class="micro map"><b>Depth map</b> <span class="wide">960 × 540, 15 KB</span><span class="small">518 × 924, 26 KB</span><br>White is near, black is far</p>
     <a class="go" data-depth-expand href="curve.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/horse-mobile.jpg"><img src="../media/curve.jpg" alt="" loading="lazy"></picture>
-      <span><span class="wide">Go up to the terrace</span><span class="small">Meet the horse</span></span>
+      <span class="micro"><b>Next: <span class="wide">Curve</span><span class="small">Horse</span></b> <span class="wide">Go up to the terrace</span><span class="small">Meet the horse</span></span>
+      <picture><source media="(max-width: 700px)" srcset="../media/horse-mobile.jpg"><source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/curve-4k.jpg"><img src="../media/curve.jpg" alt="" loading="lazy"></picture>
     </a>
-    <small>Sample text. <span class="wide">Photo: Anubhav Saxena, Unsplash.</span><span class="small">Photo: Pejvak Samadani, Unsplash.</span></small>
   </article>
 </main>
 </body>

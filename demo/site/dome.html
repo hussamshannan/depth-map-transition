@@ -7,11 +7,11 @@
 <meta name="description" content="One beam of light and a ring of windows.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="../loader.css?v=0.7.9">
-<link rel="stylesheet" href="site.css?v=0.7.9">
+<link rel="stylesheet" href="../loader.css?v=0.8.0">
+<link rel="stylesheet" href="site.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading'); setTimeout(() => { if (!document.getElementById('loader')) document.documentElement.classList.remove('loading'); }, 8000);</script>
-<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.7.9" } }</script>
-<script type="module" src="site.js?v=0.7.9"></script>
+<script type="importmap">{ "imports": { "../../dist/index.js": "../../dist/index.js?v=0.8.0" } }</script>
+<script type="module" src="site.js?v=0.8.0"></script>
 </head>
 <body>
 <header>
@@ -24,20 +24,25 @@
 <main data-depth-page>
   <picture data-depth-scene hidden>
     <source media="(max-width: 700px)" srcset="../media/dome-mobile.jpg" data-depth-map="../media/dome-mobile.depth.jpg">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/dome-4k.jpg" data-depth-map="../media/dome.depth.jpg" data-depth-focus="0.5 0.55">
     <img src="../media/dome.jpg" data-depth-map="../media/dome.depth.jpg" data-depth-focus="0.5 0.55" crossorigin alt="">
   </picture>
   <section class="hero"><h1>Look up</h1></section>
   <article style="--low: #ecd3c4; --high: #e2b08c">
-    <p class="lead">One beam of light and a ring of windows.</p>
+    <span class="word one" style="--em: 1.96" aria-hidden="true">Look</span>
+    <span class="word two" style="--em: 1.06" aria-hidden="true">up</span>
+    <p class="micro lead"><b>Dome</b> One beam of light and a ring of windows.</p>
+    <p class="micro count wide">3 of 6</p>
     <div class="text">
       <p>From the floor it is only a dark circle. Stay a minute and the windows come forward, then the rings, then the light that has been crossing the room the whole time.</p>
       <p>Try clicking several links quickly. A transition is never cut short: it finishes, and the last page you asked for comes next.</p>
     </div>
+    <p class="micro credit"><b>Photo</b> Chris Reyem, Unsplash<br>5184 × 3456</p>
+    <p class="micro map"><b>Depth map</b> <span class="wide">924 × 616, 20 KB</span><span class="small">518 × 924, 14 KB</span><br>White is near, black is far</p>
     <a class="go" data-depth-expand href="cliff.html">
-      <picture><source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy" style="--focus: 60% 60%"></picture>
-      <span>Go up to the edge</span>
+      <span class="micro"><b>Next: <span class="wide">Cliff</span><span class="small">Jet</span></b> <span class="wide">Go up to the edge</span><span class="small">Out into the sky</span></span>
+      <picture><source media="(max-width: 700px)" srcset="../media/jet-mobile.jpg"><source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="../media/cliff-4k.jpg"><img src="../media/cliff.jpg" alt="" loading="lazy" style="--focus: 60% 60%"></picture>
     </a>
-    <small>Sample text. Photo: Chris Reyem, Unsplash.</small>
   </article>
 </main>
 </body>

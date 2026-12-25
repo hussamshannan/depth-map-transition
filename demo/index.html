@@ -7,10 +7,10 @@
 <meta name="description" content="Page transitions that move through depth: a WebGL effect for photos and video. Try it, tweak it and add your own images.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="loader.css?v=0.7.9">
-<link rel="stylesheet" href="style.css?v=0.7.9">
+<link rel="stylesheet" href="loader.css?v=0.8.0">
+<link rel="stylesheet" href="style.css?v=0.8.0">
 <script>document.documentElement.classList.add('loading');</script>
-<script type="importmap">{ "imports": { "../dist/index.js": "../dist/index.js?v=0.7.9", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
+<script type="importmap">{ "imports": { "../dist/index.js": "../dist/index.js?v=0.8.0", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
 </head>
 <body class="loading">
 <div id="room" aria-hidden="true"></div>
@@ -21,18 +21,22 @@
 <div id="pictures" hidden>
   <picture data-id="coast" data-name="Coast" data-title="Leave the shore" data-credit="Photo: Anubhav Saxena, Unsplash">
     <source media="(max-width: 700px)" srcset="media/cat-mobile.jpg" data-depth-map="media/cat-mobile.depth.jpg" data-name="Cat" data-title="Watch the dark" data-credit="Photo: Pejvak Samadani, Unsplash">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="media/coast-4k.jpg" data-depth-map="media/coast.depth.jpg" data-depth-focus="0.72 0.5">
     <img src="media/coast.jpg" data-depth-map="media/coast.depth.jpg" data-depth-focus="0.72 0.5" alt="" loading="lazy">
   </picture>
   <picture data-id="curve" data-name="Curve" data-title="Follow the curve" data-credit="Photo: Parrish Freeman, Unsplash">
     <source media="(max-width: 700px)" srcset="media/horse-mobile.jpg" data-depth-map="media/horse-mobile.depth.jpg" data-name="Horse" data-title="Catch the light" data-credit="Photo: Luisa Peter, Unsplash">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="media/curve-4k.jpg" data-depth-map="media/curve.depth.jpg" data-depth-focus="0.6 0.5">
     <img src="media/curve.jpg" data-depth-map="media/curve.depth.jpg" data-depth-focus="0.6 0.5" alt="" loading="lazy">
   </picture>
   <picture data-id="dome" data-name="Dome" data-title="Look up" data-credit="Photo: Chris Reyem, Unsplash" data-wide>
     <source media="(max-width: 700px)" srcset="media/dome-mobile.jpg" data-depth-map="media/dome-mobile.depth.jpg">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="media/dome-4k.jpg" data-depth-map="media/dome.depth.jpg" data-depth-focus="0.5 0.55">
     <img src="media/dome.jpg" data-depth-map="media/dome.depth.jpg" data-depth-focus="0.5 0.55" alt="" loading="lazy">
   </picture>
   <picture data-id="cliff" data-name="Cliff" data-title="Stand at the edge" data-credit="Photo: Austin Neill, Unsplash">
     <source media="(max-width: 700px)" srcset="media/jet-mobile.jpg" data-depth-map="media/jet-mobile.depth.jpg" data-depth-focus="0.85 0.5" data-name="Jet" data-title="Leave the cloud" data-credit="Photo: Cook Aynne, Unsplash">
+    <source media="(min-width: 2000px), (min-resolution: 1.5dppx)" srcset="media/cliff-4k.jpg" data-depth-map="media/cliff.depth.jpg" data-depth-focus="0.6 0.6">
     <img src="media/cliff.jpg" data-depth-map="media/cliff.depth.jpg" data-depth-focus="0.6 0.6" alt="" loading="lazy">
   </picture>
   <picture data-id="silk" data-name="Silk" data-title="Move with the silk" data-credit="Video: cottonbro studio, Pexels">
@@ -87,6 +91,6 @@
   </div>
   <div id="rows"></div>
 </aside>
-<script type="module" src="demo.js?v=0.7.9"></script>
+<script type="module" src="demo.js?v=0.8.0"></script>
 </body>
 </html>
