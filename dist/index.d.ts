@@ -38,6 +38,8 @@ export interface GoOptions {
     wait?: Promise<unknown>;
     /** Play even when the scene is already on screen, for two pages that share a picture. */
     replay?: boolean;
+    /** Speed of this one run. 1 is normal, 0.2 is slow motion. */
+    speed?: number;
     /** Runs on every drawn frame with the progress, 0 to 1. */
     onFrame?: (progress: number, state: FrameState) => void;
 }
@@ -84,7 +86,7 @@ export declare class DepthTransition {
      * route in it. The one exception is a `wait` that failed or had not finished yet.
      * Pass a function instead of a name when the name is only known once `wait` is done.
      */
-    go(target: string | (() => string), { onCut, onFrame, wait, replay }?: GoOptions): Promise<boolean>;
+    go(target: string | (() => string), { onCut, onFrame, wait, replay, speed }?: GoOptions): Promise<boolean>;
     /** Draw one moment between two loaded scenes, from 0 to 1. Use it to tie the effect to scroll or a slider. */
     seek(from: string, to: string, progress: number): void;
     /** Change settings at any time, also in the middle of a transition. */

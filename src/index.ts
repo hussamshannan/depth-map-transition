@@ -46,6 +46,8 @@ export interface GoOptions {
   wait?: Promise<unknown>;
   /** Play even when the scene is already on screen, for two pages that share a picture. */
   replay?: boolean;
+  /** Speed of this one run. 1 is normal, 0.2 is slow motion. */
+  speed?: number;
   /** Runs on every drawn frame with the progress, 0 to 1. */
   onFrame?: (progress: number, state: FrameState) => void;
 }
@@ -194,7 +196,7 @@ export class DepthTransition {
    * route in it. The one exception is a `wait` that failed or had not finished yet.
    * Pass a function instead of a name when the name is only known once `wait` is done.
    */
-  async go(target: string | (() => string), { onCut, onFrame, wait, replay }: GoOptions = {}): Promise<boolean> {
+  async go(target: string | (() => string), { onCut, onFrame, wait, replay, speed = 1 }: GoOptions = {}): Promise<boolean> {
     let id = typeof target === 'string' ? target : target();
     const settle = () => { if (typeof target !== 'string') id = target(); };
     if (!wait) this.need(id);
@@ -230,7 +232,7 @@ export class DepthTransition {
         reject(error);
       });
 
-      const length = () => this.settings.seconds * 1000;
+      const length = () => (this.settings.seconds * 1000) / Math.max(0.01, speed);
       let last = performance.now();
       let progress = 0;
       let held = 0;

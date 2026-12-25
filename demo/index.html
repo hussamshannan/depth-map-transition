@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>depth-map-transition demo</title>
 <meta name="description" content="Page transitions that move through depth: a WebGL effect for photos and video. Try it, tweak it and add your own images.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{ "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
 </head>
@@ -13,23 +14,22 @@
 <nav id="nav" aria-label="Pages"></nav>
 <main id="page"><h1></h1></main>
 
-<aside id="panel" aria-label="Settings" hidden>
-  <div class="acts"><button id="reset">Reset</button><button id="copy">Copy settings</button></div>
+<aside id="panel" aria-label="Tweak the effect" hidden>
+  <div class="acts">
+    <button id="reset">Reset</button>
+    <button id="first" title="The depth curve used in the first version">First version</button>
+    <button id="copy">Copy settings</button>
+  </div>
   <div id="rows"></div>
-  <label class="check"><input type="checkbox" id="reverse">Reverse the depth order</label>
-  <div class="pick"><label for="palette">Palette</label><select id="palette"></select></div>
-  <div class="pick"><label for="mark">Mark</label><select id="mark"><option>bar</option><option>dot</option><option>plus</option><option disabled>logo</option></select></div>
-  <label class="file">Use your logo<input type="file" id="logo" accept="image/*"></label>
 </aside>
 
 <div class="bar">
   <button id="next">Next page</button>
   <label class="file"><span id="addText">Add images</span><input type="file" id="add" accept="image/*,video/mp4" multiple></label>
+  <button id="slow" aria-pressed="false">Slow motion</button>
   <button id="tweak" aria-expanded="false" aria-controls="panel">Tweak</button>
-  <label class="scrub">Scrub <input id="scrub" type="range" min="0" max="1" step="0.001" value="0"></label>
-  <a href="site/">Multi-page site</a>
-  <a href="https://github.com/hussamshannan/depth-map-transition">Get the code</a>
-  <small id="note" role="status"></small>
+  <label class="scrub">Scrub <input id="scrub" type="range" min="0" max="47" step="0.05" value="0" aria-label="Scrub through the transition, in frames"><output id="frame">0 / 47</output></label>
+  <div class="foot"><small id="note" role="status"></small><a href="site/">Multi-page site</a><a href="https://github.com/hussamshannan/depth-map-transition">Get the code</a></div>
 </div>
 <script type="module" src="demo.js"></script>
 </body>

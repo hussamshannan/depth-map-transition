@@ -47,6 +47,7 @@ class DepthTransition {
     onCut?: () => void;
     onFrame?: (progress: number, state: FrameState) => void;
     wait?: Promise<unknown>;                          // stay covered at the cut until this is done
+    speed?: number;                                   // this run only: 0.2 is slow motion
     replay?: boolean;                                 // play even if the scene is already on screen
   }): Promise<boolean>;
   seek(from: string, to: string, progress: number): void;  // 0 to 1, for scroll or a slider

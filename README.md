@@ -228,7 +228,7 @@ stage.setMark(logo); // or 'bar', 'dot', 'plus'
 | --- | --- |
 | `load(id, scene)` | Load a scene. Calling it twice is fine |
 | `show(id)` | Put a scene on screen without the effect |
-| `go(id, { onCut, onFrame, wait, replay })` | Play the transition. Resolves `true` when it finished, `false` when a newer call took over. `wait` is a promise that holds the cover until something has loaded |
+| `go(id, { onCut, onFrame, wait, replay, speed })` | Play the transition. Resolves `true` when it finished, `false` when a newer call took over. `wait` is a promise that holds the cover until something has loaded, `speed: 0.2` is slow motion |
 | `seek(from, to, progress)` | Draw one moment, 0 to 1. For scroll or a slider |
 | `set(settings)`, `get()` | Change or read the settings |
 | `setMark(mark)`, `setContent(element)` | Change the mark or the content that moves along |

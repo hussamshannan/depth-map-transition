@@ -133,7 +133,7 @@ export class DepthTransition {
      * route in it. The one exception is a `wait` that failed or had not finished yet.
      * Pass a function instead of a name when the name is only known once `wait` is done.
      */
-    async go(target, { onCut, onFrame, wait, replay } = {}) {
+    async go(target, { onCut, onFrame, wait, replay, speed = 1 } = {}) {
         let id = typeof target === 'string' ? target : target();
         const settle = () => { if (typeof target !== 'string')
             id = target(); };
@@ -181,7 +181,7 @@ export class DepthTransition {
                 this.show(from);
                 reject(error);
             });
-            const length = () => this.settings.seconds * 1000;
+            const length = () => (this.settings.seconds * 1000) / Math.max(0.01, speed);
             let last = performance.now();
             let progress = 0;
             let held = 0;
