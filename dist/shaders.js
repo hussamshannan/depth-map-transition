@@ -9,7 +9,7 @@ uniform sampler2D picture, depth, mark, between;
 uniform vec2 screen, focus, lean;
 uniform vec3 palette[6];
 uniform float unit, packedVideo, aspect, wipe, cycles, ring;
-uniform float curve, softness, reversed, strength, ringAlpha, ringWidth, spacing, useMark, betweenAt, betweenSoft;
+uniform float curve, softness, reversed, strength, ringAlpha, ringWidth, spacing, useMark, betweenAt, betweenSoft, betweenShow, direct;
 
 vec3 colorAt(float t) { t = fract(t) * 6.; int i = int(t); return mix(palette[i], palette[(i + 1) % 6], fract(t)); }
 
@@ -64,11 +64,6 @@ void main() {
   float brightness = dot(c, vec3(.299, .587, .114));
   c = mix(c, colorAt(brightness * cycles), layer * strength);
 
-  if (betweenAt >= 0.) {                                 // a layer inside the picture: what is nearer stands in front of it
-    vec4 l = texture(between, vec2(uv.x, 1. - uv.y) - lean * (betweenAt - .45)) * (1. - smoothstep(betweenAt - betweenSoft, betweenAt + betweenSoft, place));
-    c = c * (1. - l.a) + l.rgb;
-  }
-
   if (ring > 0. && ringAlpha > 0.) {
     float r = length(p), radius = 538.87 * ring, half_ = ringWidth * .5 * ring, s = 103. * 1.41421;
     float band = .5 * (erf((r - radius + half_) / s) - erf((r - radius - half_) / s));
@@ -80,18 +75,27 @@ void main() {
     }
     c = mix(c, vec3(1), ringAlpha * m * band);
   }
-  o = vec4(c, 1);
+  // A layer inside the picture: what is nearer stands in front of it. If the picture will be blurred, only the cover
+  // goes along, in alpha, and the layer itself is added afterwards, so it stays sharp.
+  float free = betweenAt < 0. ? 0. : betweenShow * (1. - smoothstep(betweenAt - betweenSoft, betweenAt + betweenSoft, place));
+  if (direct > .5 && free > 0.) {
+    vec4 l = texture(between, vec2(uv.x, 1. - uv.y) - lean * (betweenAt - .45)) * free;
+    c = c * (1. - l.a) + l.rgb;
+  }
+  o = vec4(c, direct > .5 ? 1. : free);
 }`;
 /** Passes 2 and 3: gaussian blur, one axis each. The last one also zooms. */
 export const BLUR = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform sampler2D source; uniform vec2 step_; uniform float scale;
+uniform sampler2D source, between; uniform vec2 step_, slide; uniform float scale, layered;
 void main() {
-  vec2 c = (uv - .5) / scale + .5; vec3 sum = vec3(0); float total = 0.;
+  vec2 c = (uv - .5) / scale + .5; vec4 sum = vec4(0); float total = 0.;
   for (int i = -16; i <= 16; i++) {
     float x = float(i) * .1875, w = exp(-.5 * x * x);
-    sum += texture(source, c + step_ * x).rgb * w; total += w;
+    sum += texture(source, c + step_ * x) * w; total += w;
   }
-  o = vec4(sum / total, 1);
+  sum /= total;
+  if (layered > .5) { vec4 l = texture(between, vec2(uv.x, 1. - uv.y) - slide) * sum.a; sum = vec4(sum.rgb * (1. - l.a) + l.rgb, 1); }
+  o = sum;
 }`;

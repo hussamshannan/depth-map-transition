@@ -1,9 +1,16 @@
 /*
- * The end of every page. It shows the page's own picture, which is still there behind the page, and scrolling plays the
- * effect on it. The words are part of the picture: they stand at a depth, so whatever is nearer covers them.
+ * The end of every page. It shows the page's own picture, which is still there behind the page. It opens covered in
+ * colour, and scrolling clears it, from the background forward. The words are part of the picture: they stand at a depth, so whatever is nearer covers them.
  */
-const LAST = 0.2; // how far into the effect the end of the page is
-const phone = matchMedia('(max-width: 700px)');
+import { CUT, stateAt } from '../../dist/index.js';
+
+/** The moment after the cut at which this much of the picture is clear: 0 is all colour, 1 is the picture. */
+function moment(clear) {
+  let [low, high] = [CUT, 1];
+  for (let i = 0; i < 22; i++) { const t = (low + high) / 2; if (stateAt(t).wipe < clear) low = t; else high = t; }
+  return high;
+}
+
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // For each picture: how deep the words stand (0 far, 1 near) and where their middle is, from the top.
@@ -53,7 +60,22 @@ function layer(on) {
   if (!on) { words = null; stage.setLayer(null); return; }
   const [depth, middle] = place(stage.current);
   words = { key };
-  stage.setLayer({ picture: write(stage.canvas.offsetWidth, stage.canvas.offsetHeight, middle), depth });
+  words.layer = { picture: write(stage.canvas.offsetWidth, stage.canvas.offsetHeight, middle), depth };
+  stage.setLayer(words.layer);
+}
+
+/** The words leave before the cut. */
+function fade() {
+  const mine = words;
+  if (!mine) return;
+  const from = performance.now();
+  const step = (now) => {
+    if (words !== mine) return;
+    const opacity = 1 - Math.min(1, (now - from) / 260);
+    pages.stage.setLayer({ ...mine.layer, opacity });
+    if (opacity > 0) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 function update() {
@@ -67,21 +89,21 @@ function update() {
   const open = top < high - 1;
   sheet.style.clipPath = `inset(${Math.max(0, Math.min(high, top))}px 0 0)`;
   layer(open);
-  // The colours start when half of the picture is free. The page itself stays sharp meanwhile.
-  const room = end.offsetHeight - high + high * 0.5;
-  const at = calm.matches || !open ? 0 : LAST * Math.min(1, Math.max(0, (high * 0.5 - top) / room));
+  // It starts to clear when most of the picture is free, and is done a little before the end. The page itself stays sharp meanwhile.
+  const room = end.offsetHeight - high + high * 0.3;
+  const way = calm.matches || !open ? 1 : Math.min(1, Math.max(0, (1.12 * (high * 0.3 - top)) / room));
+  const at = way === 1 ? 0 : moment(way);
   if (Math.abs(at - stage.progress) < 1e-4) return;
   stage.setContent(null);
   stage.seek(stage.current, stage.current, at);
   if (at === 0) stage.setContent(pages.container);
 }
 
-/** Leaving the page. From the footer the effect carries on from where scrolling brought it, with the words in it. */
+/** Leaving the page. From the footer the effect carries on from where scrolling brought it. */
 export function leave() {
   busy = true;
   document.documentElement.classList.add('leaves');
-  if (own) return;
-  layer(false);
+  if (own) fade(); else layer(false);
 }
 
 /** The new page is in place, at the cut. */

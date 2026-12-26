@@ -46,7 +46,7 @@ export interface GoOptions {
   wait?: Promise<unknown>;
   /** Play even when the scene is already on screen, for two pages that share a picture. */
   replay?: boolean;
-  /** Start this far into the transition, before the cut. Pass `stage.progress` to carry on from a `seek`. Default 0. */
+  /** Start this far into the transition. Pass `stage.progress` to carry on from a `seek`. Default 0. */
   from?: number;
   /** Speed of this one run. 1 is normal, 0.2 is slow motion. */
   speed?: number;
@@ -62,6 +62,8 @@ export interface Layer {
   depth: number;
   /** Softness of the edge where the picture covers it. Default 0.06. */
   softness?: number;
+  /** 0 is invisible. Default 1. */
+  opacity?: number;
 }
 
 /** A size to draw for that is not the size of the canvas. */
@@ -301,6 +303,11 @@ export class DepthTransition {
       const length = () => (this.settings.seconds * 1000) / Math.max(0.01, speed);
       let last = performance.now();
       let progress = Math.min(CUT - 1e-6, Math.max(0, start));
+      if (start > CUT) { // from the second half: begin where the same part of the picture is covered
+        const { wipe } = stateAt(start, this.settings);
+        let [low, high] = [0, CUT - 1e-6];
+        for (let i = 0; i < 20; i++) { progress = (low + high) / 2; if (stateAt(progress, this.settings).wipe > wipe) low = progress; else high = progress; }
+      }
       let held = 0;
       let spent = 0;
       let frames = 0;
@@ -378,8 +385,9 @@ export class DepthTransition {
 
   /** Put something inside the picture, at a depth of your choice: words that a mountain or a person stands in front of. Null takes it away. */
   setLayer(layer: Layer | null): void {
+    const same = layer !== null && layer.picture === this.layer?.picture && this.layerTexture !== null;
     this.layer = layer;
-    if (this.gl) this.uploadLayer();
+    if (this.gl && !same) this.uploadLayer();
     this.redraw();
   }
 
@@ -566,11 +574,12 @@ export class DepthTransition {
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, this.layerTexture ?? this.markTexture);
     gl.uniform1i(c.at.between ?? null, 3);
-    f('betweenAt', this.layer && this.layerTexture ? this.layer.depth : -1); f('betweenSoft', Math.max(0.001, this.layer?.softness ?? 0.06));
+    f('betweenAt', this.layer && this.layerTexture ? this.layer.depth : -1); f('betweenSoft', Math.max(0.001, this.layer?.softness ?? 0.06)); f('betweenShow', this.layer?.opacity ?? 1);
     gl.uniform2f(c.at.screen ?? null, w, h);
     gl.uniform2f(c.at.focus ?? null, focus[0], focus[1]);
-    const turn = this.shape ? 0 : o.parallax * 0.04; // a growing picture has to match the page around it
-    gl.uniform2f(c.at.lean ?? null, -this.lean_.x * turn, -this.lean_.y * turn * Math.min(1.6, w / h) * 0.6);
+    const turn = this.shape ? 0 : o.parallax * 0.028; // a growing picture has to match the page around it
+    const lean = [-this.lean_.x * turn, -this.lean_.y * turn * Math.min(1.6, w / h) * 0.6] as const;
+    gl.uniform2f(c.at.lean ?? null, ...lean);
     gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
     f('unit', unit); f('packedVideo', video ? 1 : 0); f('aspect', scene.aspect);
     f('wipe', s.wipe); f('cycles', s.cycles); f('ring', s.ring);
@@ -578,15 +587,21 @@ export class DepthTransition {
     f('ringAlpha', o.ring); f('ringWidth', o.ringWidth); f('spacing', o.markSpacing); f('useMark', this.markSource === 'bar' ? 0 : 1);
     const sigma = s.blur * 0.3 * unit;
     const plain = sigma < 0.01 && s.scale === 1; // nothing to blur, so the first pass is the picture
+    f('direct', plain ? 1 : 0);
     this.pass(plain ? null : this.targets[0]!.buffer, scene.textures[0]);
     if (plain) return;
 
     const b = this.blur;
     gl.useProgram(b.program);
     gl.uniform1i(b.at.source ?? null, 0);
+    gl.uniform1i(b.at.between ?? null, 3);
+    gl.uniform1f(b.at.layered ?? null, 0);
     gl.uniform1f(b.at.scale ?? null, 1);
     gl.uniform2f(b.at.step_ ?? null, sigma / w, 0);
     this.pass(this.targets[1]!.buffer, this.targets[0]!.texture);
+    const layer = this.layerTexture ? this.layer : null;
+    gl.uniform1f(b.at.layered ?? null, layer ? 1 : 0);
+    gl.uniform2f(b.at.slide ?? null, lean[0] * ((layer?.depth ?? 0) - 0.45), lean[1] * ((layer?.depth ?? 0) - 0.45));
     gl.uniform1f(b.at.scale ?? null, s.scale);
     gl.uniform2f(b.at.step_ ?? null, 0, sigma / h);
     this.pass(null, this.targets[1]!.texture);

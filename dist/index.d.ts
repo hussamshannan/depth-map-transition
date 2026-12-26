@@ -38,7 +38,7 @@ export interface GoOptions {
     wait?: Promise<unknown>;
     /** Play even when the scene is already on screen, for two pages that share a picture. */
     replay?: boolean;
-    /** Start this far into the transition, before the cut. Pass `stage.progress` to carry on from a `seek`. Default 0. */
+    /** Start this far into the transition. Pass `stage.progress` to carry on from a `seek`. Default 0. */
     from?: number;
     /** Speed of this one run. 1 is normal, 0.2 is slow motion. */
     speed?: number;
@@ -53,6 +53,8 @@ export interface Layer {
     depth: number;
     /** Softness of the edge where the picture covers it. Default 0.06. */
     softness?: number;
+    /** 0 is invisible. Default 1. */
+    opacity?: number;
 }
 /** A size to draw for that is not the size of the canvas. */
 export interface Shape {
