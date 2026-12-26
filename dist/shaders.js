@@ -6,7 +6,7 @@ export const COMPOSITE = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
 uniform sampler2D picture, depth, mark, between;
-uniform vec2 screen, focus, lean;
+uniform vec2 screen, focus;
 uniform vec3 palette[6];
 uniform float unit, packedVideo, aspect, wipe, cycles, ring;
 uniform float curve, softness, reversed, strength, ringAlpha, ringWidth, spacing, useMark, betweenAt, betweenSoft, betweenShow, direct;
@@ -30,23 +30,6 @@ void main() {
   vec2 view = screen / unit;
   vec2 size = view.x / view.y > aspect ? vec2(view.x, view.x / aspect) : vec2(view.y * aspect, view.y);
   vec2 q = (vec2(uv.x, 1. - uv.y) * view + (size - view) * focus) / size;
-
-  // The picture turns with the mouse. Walk from near to far until the ray meets the depth map, so near things
-  // move most and cover what is behind them. A little zoom keeps the borders out of view.
-  if (lean != vec2(0)) {
-    q = .5 + (q - .5) * (1. - abs(lean) * 1.1);
-    vec2 start = q; float before = 1., level = 1.;
-    for (int i = 0; i <= 14; i++) {
-      level = 1. - float(i) / 14.;
-      if (depthAt(start - lean * (level - .45)) >= level) break;
-      before = level;
-    }
-    for (int i = 0; i < 4; i++) {
-      float middle = (before + level) * .5;
-      if (depthAt(start - lean * (middle - .45)) >= middle) level = middle; else before = middle;
-    }
-    q = start - lean * (level - .45);
-  }
 
   vec3 c; float d;                                       // d: 1 is near, 0 is far
   if (packedVideo > .5) {                                // picture in the top two thirds, depth in the bottom third
@@ -79,7 +62,7 @@ void main() {
   // goes along, in alpha, and the layer itself is added afterwards, so it stays sharp.
   float free = betweenAt < 0. ? 0. : betweenShow * (1. - smoothstep(betweenAt - betweenSoft, betweenAt + betweenSoft, place));
   if (direct > .5 && free > 0.) {
-    vec4 l = texture(between, vec2(uv.x, 1. - uv.y) - lean * (betweenAt - .45)) * free;
+    vec4 l = texture(between, vec2(uv.x, 1. - uv.y)) * free;
     c = c * (1. - l.a) + l.rgb;
   }
   o = vec4(c, direct > .5 ? 1. : free);
@@ -88,7 +71,7 @@ void main() {
 export const BLUR = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform sampler2D source, between; uniform vec2 step_, slide; uniform float scale, layered;
+uniform sampler2D source, between; uniform vec2 step_; uniform float scale, layered;
 void main() {
   vec2 c = (uv - .5) / scale + .5; vec4 sum = vec4(0); float total = 0.;
   for (int i = -16; i <= 16; i++) {
@@ -96,6 +79,6 @@ void main() {
     sum += texture(source, c + step_ * x) * w; total += w;
   }
   sum /= total;
-  if (layered > .5) { vec4 l = texture(between, vec2(uv.x, 1. - uv.y) - slide) * sum.a; sum = vec4(sum.rgb * (1. - l.a) + l.rgb, 1); }
+  if (layered > .5) { vec4 l = texture(between, vec2(uv.x, 1. - uv.y)) * sum.a; sum = vec4(sum.rgb * (1. - l.a) + l.rgb, 1); }
   o = sum;
 }`;

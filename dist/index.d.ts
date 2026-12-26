@@ -96,7 +96,6 @@ export declare class DepthTransition {
     private layerTexture;
     private at;
     private again;
-    private lean_;
     private readonly observer;
     private width;
     private height;
@@ -145,13 +144,6 @@ export declare class DepthTransition {
     setMark(mark: Mark): void;
     /** Put something inside the picture, at a depth of your choice: words that a mountain or a person stands in front of. Null takes it away. */
     setLayer(layer: Layer | null): void;
-    /**
-     * Turn the picture, from -1 to 1 each way. The mouse does this by itself while `parallax` is above 0. Call it to use
-     * something else, such as the tilt of a phone. The picture follows softly.
-     */
-    lean(x: number, y: number): void;
-    private readonly pointed;
-    private readonly unpointed;
     /** Point the effect at the page content that should blur and zoom with the picture. */
     setContent(content: HTMLElement | null): void;
     /** Stop everything and free the memory. The object cannot be used after this. */

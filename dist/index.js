@@ -111,7 +111,6 @@ export class DepthTransition {
     layerTexture = null;
     at = 0;
     again = 0;
-    lean_ = { x: 0, y: 0, toX: 0, toY: 0, frame: 0, last: 0 };
     observer;
     width = 0;
     height = 0;
@@ -136,8 +135,6 @@ export class DepthTransition {
         canvas.addEventListener('webglcontextrestored', this.restored);
         this.observer = new ResizeObserver(() => this.redraw());
         this.observer.observe(canvas);
-        addEventListener('pointermove', this.pointed, { passive: true });
-        document.documentElement.addEventListener('pointerleave', this.unpointed);
     }
     /** The scene on screen now, or null before the first `show`. */
     get current() { return this.shown; }
@@ -340,41 +337,6 @@ export class DepthTransition {
             this.uploadLayer();
         this.redraw();
     }
-    /**
-     * Turn the picture, from -1 to 1 each way. The mouse does this by itself while `parallax` is above 0. Call it to use
-     * something else, such as the tilt of a phone. The picture follows softly.
-     */
-    lean(x, y) {
-        const l = this.lean_;
-        l.toX = Math.min(1, Math.max(-1, x));
-        l.toY = Math.min(1, Math.max(-1, y));
-        if (l.frame || this.dead || !this.gl || this.settings.parallax <= 0)
-            return;
-        l.last = performance.now();
-        const step = (now) => {
-            const k = 1 - Math.exp(-Math.min(64, now - l.last) / 130);
-            l.last = now;
-            l.x += (l.toX - l.x) * k;
-            l.y += (l.toY - l.y) * k;
-            const done = Math.abs(l.toX - l.x) + Math.abs(l.toY - l.y) < 0.002 || this.settings.parallax <= 0;
-            if (done) {
-                l.x = l.toX;
-                l.y = l.toY;
-            }
-            if (!this.stop)
-                this.redraw(); // a running transition draws every frame anyway
-            l.frame = done || this.dead ? 0 : requestAnimationFrame(step);
-        };
-        l.frame = requestAnimationFrame(step);
-    }
-    pointed = (event) => {
-        if (event.pointerType !== 'mouse' || this.settings.parallax <= 0)
-            return;
-        if (this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches)
-            return;
-        this.lean((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1);
-    };
-    unpointed = () => this.lean(0, 0);
     /** Point the effect at the page content that should blur and zoom with the picture. */
     setContent(content) {
         this.styleContent(CLEAR);
@@ -389,9 +351,6 @@ export class DepthTransition {
         this.dead = true;
         cancelAnimationFrame(this.ticker);
         clearTimeout(this.again);
-        cancelAnimationFrame(this.lean_.frame);
-        removeEventListener('pointermove', this.pointed);
-        document.documentElement.removeEventListener('pointerleave', this.unpointed);
         this.observer.disconnect();
         this.canvas.removeEventListener('webglcontextlost', this.lost);
         this.canvas.removeEventListener('webglcontextrestored', this.restored);
@@ -477,7 +436,6 @@ export class DepthTransition {
         s.seconds = Math.max(0.05, s.seconds);
         s.softness = Math.min(1, Math.max(0.01, s.softness));
         s.markSpacing = Math.max(4, s.markSpacing);
-        s.parallax = Math.min(1, Math.max(0, s.parallax));
         this.settings = s;
     }
     // ---- drawing ----
@@ -558,9 +516,6 @@ export class DepthTransition {
         f('betweenShow', this.layer?.opacity ?? 1);
         gl.uniform2f(c.at.screen ?? null, w, h);
         gl.uniform2f(c.at.focus ?? null, focus[0], focus[1]);
-        const turn = this.shape ? 0 : o.parallax * 0.028; // a growing picture has to match the page around it
-        const lean = [-this.lean_.x * turn, -this.lean_.y * turn * Math.min(1.6, w / h) * 0.6];
-        gl.uniform2f(c.at.lean ?? null, ...lean);
         gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
         f('unit', unit);
         f('packedVideo', video ? 1 : 0);
@@ -592,7 +547,6 @@ export class DepthTransition {
         this.pass(this.targets[1].buffer, this.targets[0].texture);
         const layer = this.layerTexture ? this.layer : null;
         gl.uniform1f(b.at.layered ?? null, layer ? 1 : 0);
-        gl.uniform2f(b.at.slide ?? null, lean[0] * ((layer?.depth ?? 0) - 0.45), lean[1] * ((layer?.depth ?? 0) - 0.45));
         gl.uniform1f(b.at.scale ?? null, s.scale);
         gl.uniform2f(b.at.step_ ?? null, 0, sigma / h);
         this.pass(null, this.targets[1].texture);

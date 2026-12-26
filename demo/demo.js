@@ -1,8 +1,8 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.10.2';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.11.0';
 import { estimateDepth } from '../dist/depth.js';
-import { loading } from './loader.js?v=0.10.2';
-import * as tweaks from './tweaks.js?v=0.10.2';
-import { frames } from './frames.js?v=0.10.2';
+import { loading } from './loader.js?v=0.11.0';
+import * as tweaks from './tweaks.js?v=0.11.0';
+import { frames } from './frames.js?v=0.11.0';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };
@@ -355,7 +355,7 @@ const percent = (v) => `${Math.round(v * 100)}%`;
 const GROUPS = [
   ['Timing', [['seconds', 'Length', 0.6, 4, 0.01, (v) => `${v.toFixed(2)} s`, 12]]],
   ['Blur and zoom', [['blur', 'Blur at the cut', 0, 150, 1, plain(0), 17], ['zoom', 'Zoom at the cut', 0, 0.8, 0.01, percent, 17]]],
-  ['Depth', [['depthCurve', 'Depth curve', 0.3, 2.5, 0.05, plain(2), 22], ['softness', 'Edge softness', 0.01, 0.8, 0.01, percent, 9], ['parallax', 'Follow the mouse', 0, 1, 0.01, percent, null]]],
+  ['Depth', [['depthCurve', 'Depth curve', 0.3, 2.5, 0.05, plain(2), 22], ['softness', 'Edge softness', 0.01, 0.8, 0.01, percent, 9]]],
   ['Colour', [['bands', 'Colour bands', 0.4, 10, 0.1, plain(1), 9], ['color', 'Colour strength', 0, 1, 0.01, percent, 9]]],
   ['Ring', [['ring', 'Ring strength', 0, 1, 0.01, percent, 22.5], ['ringWidth', 'Ring width', 40, 700, 1, plain(0), 22.5], ['markSpacing', 'Mark spacing', 18, 140, 1, plain(0), 22.5]]],
 ];
@@ -392,7 +392,6 @@ async function changed(settings, frame, replay) {
   stage.set(settings);
   sync();
   save();
-  if (frame === null) return; // this one shows on a picture at rest, while the mouse moves
   still();
   const from = Math.min(Math.floor(head), ready() - 2);
   move(from + frame / FRAMES);
