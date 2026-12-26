@@ -7,10 +7,10 @@
 <meta name="description" content="Page transitions that move through depth: a WebGL effect for photos and video. Try it, tweak it and add your own images.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&display=swap">
-<link rel="stylesheet" href="loader.css?v=0.9.1">
-<link rel="stylesheet" href="style.css?v=0.9.1">
+<link rel="stylesheet" href="loader.css?v=0.10.0">
+<link rel="stylesheet" href="style.css?v=0.10.0">
 <script>document.documentElement.classList.add('loading');</script>
-<script type="importmap">{ "imports": { "../dist/index.js": "../dist/index.js?v=0.9.1", "../dist/timeline.js": "../dist/timeline.js?v=0.9.1", "../dist/shaders.js": "../dist/shaders.js?v=0.9.1", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
+<script type="importmap">{ "imports": { "../dist/index.js": "../dist/index.js?v=0.10.0", "../dist/timeline.js": "../dist/timeline.js?v=0.10.0", "../dist/shaders.js": "../dist/shaders.js?v=0.10.0", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs" } }</script>
 </head>
 <body class="loading">
 <div id="room" aria-hidden="true"></div>
@@ -78,9 +78,28 @@
     <button id="next" class="wide">Next</button>
     <button id="slow" class="wide" aria-pressed="false">Slow motion</button>
     <button id="full">Full screen</button>
+    <button id="frames" aria-expanded="false" aria-controls="end">47 frames</button>
   </div>
   <output id="frame" class="wide"></output>
 </footer>
+
+<section id="end" aria-label="All 47 frames">
+  <div class="head">
+    <h2>47 frames</h2>
+    <p>The whole transition in one picture. <span class="fine">Move over it</span><span class="touch">Slide over it</span> to play it, one frame at a time.</p>
+  </div>
+  <div class="strip">
+    <canvas id="strip" aria-hidden="true"></canvas>
+    <input id="strip-range" type="range" min="1" max="47" value="1" aria-label="Look at one frame">
+  </div>
+  <div class="marks" aria-hidden="true"><i></i><span>Click<br>0 s</span><span>The cut<br><b id="strip-cut"></b></span><span>The next page<br><b id="strip-end"></b></span><output id="strip-now"></output></div>
+  <div class="foot">
+    <span>Made by Hussam Shannan</span>
+    <div><a href="https://hussam-shannan.dev">Portfolio</a><a href="https://www.linkedin.com/in/hussam-shannan">LinkedIn</a><a href="https://github.com/hussamshannan/depth-map-transition">GitHub</a><a href="site/">Page demo</a></div>
+    <button id="end-close">Back</button>
+    <button id="end-start">To the start</button>
+  </div>
+</section>
 
 <aside id="panel" aria-label="Tweak the effect" hidden>
   <div class="acts">
@@ -91,6 +110,6 @@
   </div>
   <div id="rows"></div>
 </aside>
-<script type="module" src="demo.js?v=0.9.1"></script>
+<script type="module" src="demo.js?v=0.10.0"></script>
 </body>
 </html>

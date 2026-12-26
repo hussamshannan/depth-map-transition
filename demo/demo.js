@@ -1,7 +1,8 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.9.1';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.10.0';
 import { estimateDepth } from '../dist/depth.js';
-import { loading } from './loader.js?v=0.9.1';
-import * as tweaks from './tweaks.js?v=0.9.1';
+import { loading } from './loader.js?v=0.10.0';
+import * as tweaks from './tweaks.js?v=0.10.0';
+import { frames } from './frames.js?v=0.10.0';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };
@@ -136,12 +137,37 @@ const busy = () => stage.running || document.body.classList.contains('loading');
 addEventListener('wheel', (e) => {
   if (e.target.closest?.('#panel') || e.ctrlKey) return;
   e.preventDefault();
-  if (busy()) return;
+  if (past(e.deltaY) || busy()) return;
   const size = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 600 : 1);
   pull((aim ?? head) + hold(size, -240, 240) / 1100);
   clearTimeout(idle);
   if (!calm.matches) idle = setTimeout(release, 160);
 }, { passive: false });
+
+/* ---- After the last picture comes the end: all frames of the effect in one picture ---- */
+const end = frames({
+  stage,
+  // two photos that look very different. A phone has other pictures
+  pair: async () => { const two = phone.matches ? [pages[1], pages[2]] : [pages[3], pages[2]]; await Promise.all(two.map(load)); return two.map((page) => page.id); },
+  rest: () => move(head),
+  start: () => open(0),
+});
+$('frames').onclick = () => { if (!busy()) { still(); move(Math.round(head)); end.show(true); } };
+let over = 0; // how far a new scroll has gone past the last picture, or back from the end
+let lastWheel = 0;
+/** Only a new scroll goes past the last picture, not the rest of the one that brought you there. */
+function past(delta) {
+  const now = performance.now();
+  const pause = now - lastWheel;
+  lastWheel = now;
+  const last = end.open || (delta > 0 && head >= pages.length - 1 - 1e-4 && aim === null && !loop);
+  if (!last) { over = 0; return false; }
+  if (over === 0 && pause < 180) return true;
+  if (over === 0 || pause > 1500) over = 1e-6;
+  over += end.open ? -delta : delta;
+  if (over > 160) { over = 0; if (end.open) end.show(false); else if (!busy()) end.show(true); }
+  return true;
+}
 
 let touch = null;
 let swiped = false;
@@ -157,6 +183,7 @@ $('stage').onpointermove = (e) => {
   const [dx, dy] = [touch.x - e.clientX, touch.y - e.clientY];
   if (!swiped && Math.hypot(dx, dy) < 10) return;
   swiped = true;
+  if (touch.head >= pages.length - 1 - 1e-4 && Math.max(dy, dx) > 70) { touch = null; end.show(true); return; }
   pull(touch.head + (Math.abs(dy) > Math.abs(dx) ? dy / innerHeight : dx / innerWidth) * 1.3);
 };
 $('stage').onpointerup = $('stage').onpointercancel = () => { if (touch && swiped && !calm.matches) release(); touch = null; };
@@ -313,6 +340,7 @@ addEventListener('pointermove', (e) => {
   $('hover').style.transform = `translate(${Math.min(e.clientX, innerWidth - 100)}px, ${e.clientY}px)`;
 });
 addEventListener('keydown', (e) => {
+  if (end.open) { if (e.key === 'Escape') { end.show(false); $('frames').focus(); } return; }
   if (e.key === 'Escape') { if (!$('panel').hidden) toggle(false); else if (full) screen(false); return; }
   if (/^(INPUT|SELECT)$/.test(e.target.tagName) || busy()) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next();
