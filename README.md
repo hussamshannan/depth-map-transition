@@ -224,6 +224,7 @@ Pass these to the constructor, to `stage.set({ … })` at any time, or to `setti
 | `ring` | `0.44` | Strength of the ring of marks. 0 turns it off |
 | `ringWidth` | `212` | Thickness of the ring |
 | `markSpacing` | `40` | Distance between the marks |
+| `parallax` | `0` | How far the picture turns with the mouse, 0 to 1. Near things move more than far things. Off by default; 0.5 is a good start. `stage.lean(x, y)` turns it from code |
 
 Constructor only: `content`, `fadeContent` (default false), `maxPixelRatio` (default 2 while something moves, 3 for a photo at rest) and `respectReducedMotion` (default true).
 

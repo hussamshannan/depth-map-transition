@@ -25,6 +25,8 @@ export interface Settings {
   ringWidth: number;
   /** Distance between the marks at 1080p. */
   markSpacing: number;
+  /** How far the picture turns with the mouse, 0 to 1: near things move more than far things. 0 turns it off. */
+  parallax: number;
 }
 
 export const PALETTES = {
@@ -48,6 +50,7 @@ export const DEFAULTS: Readonly<Settings> = {
   ring: 0.44,
   ringWidth: 212,
   markSpacing: 40,
+  parallax: 0,
 };
 
 /** 17 frames before the cut and 30 after it, as in the original. */

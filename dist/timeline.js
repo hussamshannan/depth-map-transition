@@ -19,6 +19,7 @@ export const DEFAULTS = {
     ring: 0.44,
     ringWidth: 212,
     markSpacing: 40,
+    parallax: 0,
 };
 /** 17 frames before the cut and 30 after it, as in the original. */
 export const CUT = 17 / 47;

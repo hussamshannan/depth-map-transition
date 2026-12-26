@@ -7,7 +7,7 @@ export const COMPOSITE = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
 uniform sampler2D picture, depth, mark, between;
-uniform vec2 screen, focus;
+uniform vec2 screen, focus, lean;
 uniform vec3 palette[6];
 uniform float unit, packedVideo, aspect, wipe, cycles, ring;
 uniform float curve, softness, reversed, strength, ringAlpha, ringWidth, spacing, useMark, betweenAt, betweenSoft;
@@ -19,6 +19,11 @@ float erf(float x) {
   return s * (1. - t * (.3480242 + t * (-.0958798 + t * .7478556)) * exp(-x * x));
 }
 
+// 1 is near, 0 is far. A video carries its map in the bottom third.
+float depthAt(vec2 q) {
+  return packedVideo > .5 ? texture(picture, vec2(q.x, (2. + clamp(q.y, .002, .998)) / 3.)).r : texture(depth, q).r;
+}
+
 void main() {
   vec2 p = (uv - .5) * screen / unit;                    // 1080p pixels from the centre, y up
 
@@ -27,14 +32,30 @@ void main() {
   vec2 size = view.x / view.y > aspect ? vec2(view.x, view.x / aspect) : vec2(view.y * aspect, view.y);
   vec2 q = (vec2(uv.x, 1. - uv.y) * view + (size - view) * focus) / size;
 
+  // The picture turns with the mouse. Walk from near to far until the ray meets the depth map, so near things
+  // move most and cover what is behind them. A little zoom keeps the borders out of view.
+  if (lean != vec2(0)) {
+    q = .5 + (q - .5) * (1. - abs(lean) * 1.1);
+    vec2 start = q; float before = 1., level = 1.;
+    for (int i = 0; i <= 14; i++) {
+      level = 1. - float(i) / 14.;
+      if (depthAt(start - lean * (level - .45)) >= level) break;
+      before = level;
+    }
+    for (int i = 0; i < 4; i++) {
+      float middle = (before + level) * .5;
+      if (depthAt(start - lean * (middle - .45)) >= middle) level = middle; else before = middle;
+    }
+    q = start - lean * (level - .45);
+  }
+
   vec3 c; float d;                                       // d: 1 is near, 0 is far
   if (packedVideo > .5) {                                // picture in the top two thirds, depth in the bottom third
     c = texture(picture, vec2(q.x, clamp(q.y, .001, .999) * 2. / 3.)).rgb;
-    d = texture(picture, vec2(q.x, (2. + clamp(q.y, .002, .998)) / 3.)).r;
   } else {
     c = texture(picture, q, -.5).rgb;                    // a little sharper than the browser would choose
-    d = texture(depth, q).r;
   }
+  d = depthAt(q);
   float place = d;
   d = pow(d, curve);
   d = mix(d, 1. - d, reversed);
@@ -45,7 +66,7 @@ void main() {
   c = mix(c, colorAt(brightness * cycles), layer * strength);
 
   if (betweenAt >= 0.) {                                 // a layer inside the picture: what is nearer stands in front of it
-    vec4 l = texture(between, vec2(uv.x, 1. - uv.y)) * (1. - smoothstep(betweenAt - betweenSoft, betweenAt + betweenSoft, place));
+    vec4 l = texture(between, vec2(uv.x, 1. - uv.y) - lean * (betweenAt - .45)) * (1. - smoothstep(betweenAt - betweenSoft, betweenAt + betweenSoft, place));
     c = c * (1. - l.a) + l.rgb;
   }
 

@@ -182,6 +182,7 @@ export class DepthTransition {
   private layer: Layer | null = null;
   private layerTexture: WebGLTexture | null = null;
   private at = 0;
+  private lean_ = { x: 0, y: 0, toX: 0, toY: 0, frame: 0, last: 0 };
   private readonly observer: ResizeObserver;
   private width = 0;
   private height = 0;
@@ -206,6 +207,8 @@ export class DepthTransition {
     canvas.addEventListener('webglcontextrestored', this.restored);
     this.observer = new ResizeObserver(() => this.redraw());
     this.observer.observe(canvas);
+    addEventListener('pointermove', this.pointed, { passive: true });
+    document.documentElement.addEventListener('pointerleave', this.unpointed);
   }
 
   /** The scene on screen now, or null before the first `show`. */
@@ -380,6 +383,36 @@ export class DepthTransition {
     this.redraw();
   }
 
+  /**
+   * Turn the picture, from -1 to 1 each way. The mouse does this by itself while `parallax` is above 0. Call it to use
+   * something else, such as the tilt of a phone. The picture follows softly.
+   */
+  lean(x: number, y: number): void {
+    const l = this.lean_;
+    l.toX = Math.min(1, Math.max(-1, x));
+    l.toY = Math.min(1, Math.max(-1, y));
+    if (l.frame || this.dead || !this.gl || this.settings.parallax <= 0) return;
+    l.last = performance.now();
+    const step = (now: number) => {
+      const k = 1 - Math.exp(-Math.min(64, now - l.last) / 130);
+      l.last = now;
+      l.x += (l.toX - l.x) * k;
+      l.y += (l.toY - l.y) * k;
+      const done = Math.abs(l.toX - l.x) + Math.abs(l.toY - l.y) < 0.002 || this.settings.parallax <= 0;
+      if (done) { l.x = l.toX; l.y = l.toY; }
+      if (!this.stop) this.redraw(); // a running transition draws every frame anyway
+      l.frame = done || this.dead ? 0 : requestAnimationFrame(step);
+    };
+    l.frame = requestAnimationFrame(step);
+  }
+
+  private readonly pointed = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse' || this.settings.parallax <= 0) return;
+    if (this.options.respectReducedMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.lean((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1);
+  };
+  private readonly unpointed = () => this.lean(0, 0);
+
   /** Point the effect at the page content that should blur and zoom with the picture. */
   setContent(content: HTMLElement | null): void {
     this.styleContent(CLEAR);
@@ -393,6 +426,9 @@ export class DepthTransition {
     this.stop?.();
     this.dead = true;
     cancelAnimationFrame(this.ticker);
+    cancelAnimationFrame(this.lean_.frame);
+    removeEventListener('pointermove', this.pointed);
+    document.documentElement.removeEventListener('pointerleave', this.unpointed);
     this.observer.disconnect();
     this.canvas.removeEventListener('webglcontextlost', this.lost);
     this.canvas.removeEventListener('webglcontextrestored', this.restored);
@@ -459,6 +495,7 @@ export class DepthTransition {
     s.seconds = Math.max(0.05, s.seconds);
     s.softness = Math.min(1, Math.max(0.01, s.softness));
     s.markSpacing = Math.max(4, s.markSpacing);
+    s.parallax = Math.min(1, Math.max(0, s.parallax));
     this.settings = s;
   }
 
@@ -532,14 +569,18 @@ export class DepthTransition {
     f('betweenAt', this.layer && this.layerTexture ? this.layer.depth : -1); f('betweenSoft', Math.max(0.001, this.layer?.softness ?? 0.06));
     gl.uniform2f(c.at.screen ?? null, w, h);
     gl.uniform2f(c.at.focus ?? null, focus[0], focus[1]);
+    const turn = this.shape ? 0 : o.parallax * 0.04; // a growing picture has to match the page around it
+    gl.uniform2f(c.at.lean ?? null, -this.lean_.x * turn, -this.lean_.y * turn * Math.min(1.6, w / h) * 0.6);
     gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
     f('unit', unit); f('packedVideo', video ? 1 : 0); f('aspect', scene.aspect);
     f('wipe', s.wipe); f('cycles', s.cycles); f('ring', s.ring);
     f('curve', o.depthCurve); f('softness', o.softness); f('reversed', o.reverse ? 1 : 0); f('strength', o.color);
     f('ringAlpha', o.ring); f('ringWidth', o.ringWidth); f('spacing', o.markSpacing); f('useMark', this.markSource === 'bar' ? 0 : 1);
-    this.pass(this.targets[0]!.buffer, scene.textures[0]);
-
     const sigma = s.blur * 0.3 * unit;
+    const plain = sigma < 0.01 && s.scale === 1; // nothing to blur, so the first pass is the picture
+    this.pass(plain ? null : this.targets[0]!.buffer, scene.textures[0]);
+    if (plain) return;
+
     const b = this.blur;
     gl.useProgram(b.program);
     gl.uniform1i(b.at.source ?? null, 0);

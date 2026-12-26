@@ -24,6 +24,8 @@ export interface Settings {
     ringWidth: number;
     /** Distance between the marks at 1080p. */
     markSpacing: number;
+    /** How far the picture turns with the mouse, 0 to 1: near things move more than far things. 0 turns it off. */
+    parallax: number;
 }
 export declare const PALETTES: {
     readonly original: readonly ["#ebffad", "#fff074", "#f0a522", "#eea9f1", "#c9c9ff", "#a8baff"];
