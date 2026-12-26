@@ -308,6 +308,7 @@ npm run demo      # builds, then serves the demo on http://localhost:4321
 ## Credits
 
 - The original After Effects transition is by the editor @editbymmh on Instagram.
+- The words in the footer of the page demo stand inside the picture: `stage.setLayer({ picture: canvas, depth: 0.5 })` puts a canvas at a depth, and everything nearer covers it.
 - The page demo scrolls with [GSAP](https://gsap.com) ScrollSmoother, loaded from a CDN. The package itself does not need it.
 - Demo photos from Unsplash: Anubhav Saxena, Parrish Freeman, Chris Reyem, Austin Neill, Pierre Châtel-Innocenti, Pejvak Samadani, Luisa Peter and Cook Aynne. From Pexels: a photo by Iurii Ivashchenko, and videos by cottonbro studio. The peaks by @jonsoriginals and the boat by @harvon.x, both on Instagram, are used with their permission. They are not covered by those licences, so please do not reuse them.
 - Depth maps: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small), Apache 2.0.

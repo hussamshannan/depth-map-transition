@@ -69,6 +69,29 @@ article > * { position: relative; }
 @keyframes far { from { translate: 0 -9vw; } to { translate: 0 11vw; } }
 @keyframes rise { from { translate: 0 -12vw; } to { translate: 0 0; } }
 
+/*
+ * The end of the page is a window onto the picture behind it: the article slides away, and scrolling on plays the
+ * effect. The words stand inside the picture, see footer.js. Without script it is a plain block with links.
+ */
+.end { position: relative; background: #15191a; }
+.sheet { position: relative; height: 100vh; height: 100svh; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 0 16px; padding: 20px var(--edge) 0; color: #fff; }
+.live .end { height: 100vh; height: 100lvh; background: none; }
+.live.moves .end { height: 175vh; height: 175lvh; }
+.live .sheet { position: fixed; z-index: 3; inset: 0; height: auto; clip-path: inset(100% 0 0); background: linear-gradient(#0a14187a, #0a141840 16%, #0000 36%, #0000 70%, #0a141899); transition: opacity .4s; }
+.leaves .sheet { opacity: 0; pointer-events: none; }
+.say { grid-column: 1 / span 5; font-size: 22px; line-height: 1.3; letter-spacing: -.015em; text-wrap: balance; }
+.sheet .micro { font-size: 13px; color: #ffffffd9; }
+.sheet .micro b { color: #fff; }
+.sheet .micro a { display: block; width: max-content; line-height: 26px; }
+.made { grid-column: 8 / span 2; }
+.source { grid-column: 10 / span 2; }
+.up { grid-column: 12; justify-self: end; height: 44px; margin: -13px 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.up[hidden] { display: none; }
+.up:hover { text-decoration: underline; text-underline-offset: 5px; }
+.flat { grid-column: 1 / -1; align-self: center; font-size: 22vw; line-height: .8; letter-spacing: -.075em; white-space: nowrap; }
+.live.webgl .flat { display: none; }
+.sheet nav { top: auto; bottom: 14px; }
+
 /* Phones: fewer pages in the menu, tall pictures, and links as wide as the screen */
 @media (max-width: 700px) {
   .wide { display: none !important; }
@@ -99,6 +122,14 @@ article > * { position: relative; }
   .go { display: block; margin-top: 22vw; }
   .go picture { display: block; }
   .go .micro { display: block; padding: 0 0 12px; font-size: 13px; }
+  .sheet { padding-top: 24px; }
+  .say { grid-column: 1 / -1; font-size: 20px; }
+  .made { grid-column: 1 / span 7; margin-top: 24px; white-space: nowrap; }
+  .source { grid-column: 8 / span 2; margin-top: 24px; }
+  .up { grid-column: 10 / -1; margin-top: 11px; font-size: 14px; }
+  .sheet .micro { font-size: 14px; }
+  .sheet .micro a { line-height: 40px; }
+  .sheet nav { top: auto; bottom: 10px; }
   .go img { aspect-ratio: 4 / 5; object-position: 50% 50%; }
 }
 @media (prefers-reduced-motion: reduce) { nav::before { transition: none; } }

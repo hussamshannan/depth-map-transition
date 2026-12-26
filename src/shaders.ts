@@ -6,11 +6,11 @@ void main() { uv = a * .5 + .5; gl_Position = vec4(a, 0, 1); }`;
 export const COMPOSITE = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform sampler2D picture, depth, mark;
+uniform sampler2D picture, depth, mark, between;
 uniform vec2 screen, focus;
 uniform vec3 palette[6];
 uniform float unit, packedVideo, aspect, wipe, cycles, ring;
-uniform float curve, softness, reversed, strength, ringAlpha, ringWidth, spacing, useMark;
+uniform float curve, softness, reversed, strength, ringAlpha, ringWidth, spacing, useMark, betweenAt, betweenSoft;
 
 vec3 colorAt(float t) { t = fract(t) * 6.; int i = int(t); return mix(palette[i], palette[(i + 1) % 6], fract(t)); }
 
@@ -35,6 +35,7 @@ void main() {
     c = texture(picture, q, -.5).rgb;                    // a little sharper than the browser would choose
     d = texture(depth, q).r;
   }
+  float place = d;
   d = pow(d, curve);
   d = mix(d, 1. - d, reversed);
 
@@ -42,6 +43,11 @@ void main() {
   float layer = clamp((d - (wipe * (1. + softness) - softness)) / softness, 0., 1.);
   float brightness = dot(c, vec3(.299, .587, .114));
   c = mix(c, colorAt(brightness * cycles), layer * strength);
+
+  if (betweenAt >= 0.) {                                 // a layer inside the picture: what is nearer stands in front of it
+    vec4 l = texture(between, vec2(uv.x, 1. - uv.y)) * (1. - smoothstep(betweenAt - betweenSoft, betweenAt + betweenSoft, place));
+    c = c * (1. - l.a) + l.rgb;
+  }
 
   if (ring > 0. && ringAlpha > 0.) {
     float r = length(p), radius = 538.87 * ring, half_ = ringWidth * .5 * ring, s = 103. * 1.41421;

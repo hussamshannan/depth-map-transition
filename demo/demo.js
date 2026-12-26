@@ -1,7 +1,7 @@
-import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.8.4';
+import { CLEAR, CUT, DEFAULTS, DepthTransition, PALETTES, readPicture, stateAt } from '../dist/index.js?v=0.9.0';
 import { estimateDepth } from '../dist/depth.js';
-import { loading } from './loader.js?v=0.8.4';
-import * as tweaks from './tweaks.js?v=0.8.4';
+import { loading } from './loader.js?v=0.9.0';
+import * as tweaks from './tweaks.js?v=0.9.0';
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $('note').textContent = text; };

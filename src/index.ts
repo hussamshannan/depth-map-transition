@@ -46,10 +46,22 @@ export interface GoOptions {
   wait?: Promise<unknown>;
   /** Play even when the scene is already on screen, for two pages that share a picture. */
   replay?: boolean;
+  /** Start this far into the transition, before the cut. Pass `stage.progress` to carry on from a `seek`. Default 0. */
+  from?: number;
   /** Speed of this one run. 1 is normal, 0.2 is slow motion. */
   speed?: number;
   /** Runs on every drawn frame with the progress, 0 to 1. */
   onFrame?: (progress: number, state: FrameState) => void;
+}
+
+/** Something that stands inside the picture, for example words between the foreground and the background. */
+export interface Layer {
+  /** Drawn over the whole canvas, so give it the canvas' proportions. A transparent canvas works best. */
+  picture: Exclude<Picture, string>;
+  /** Where it stands: 0 is far, 1 is near. Everything nearer than this covers it. */
+  depth: number;
+  /** Softness of the edge where the picture covers it. Default 0.06. */
+  softness?: number;
 }
 
 /** A size to draw for that is not the size of the canvas. */
@@ -167,6 +179,9 @@ export class DepthTransition {
   private targets: Target[] = [];
   private markTexture: WebGLTexture | null = null;
   private markSource: Mark = 'bar';
+  private layer: Layer | null = null;
+  private layerTexture: WebGLTexture | null = null;
+  private at = 0;
   private readonly observer: ResizeObserver;
   private width = 0;
   private height = 0;
@@ -196,6 +211,8 @@ export class DepthTransition {
   /** The scene on screen now, or null before the first `show`. */
   get current(): string | null { return this.shown; }
   get running(): boolean { return this.stop !== null; }
+  /** Where the last `seek` left the effect. 0 when the picture is clear. */
+  get progress(): number { return this.at; }
 
   /** Load a scene and name it. Safe to call twice: the second call waits for the first. */
   load(id: string, scene: Scene): Promise<void> {
@@ -230,6 +247,7 @@ export class DepthTransition {
   show(id: string): void {
     this.need(id);
     this.stop?.();
+    this.at = 0;
     this.play(id);
     this.present(id, CLEAR);
   }
@@ -240,7 +258,7 @@ export class DepthTransition {
    * route in it. The one exception is a `wait` that failed or had not finished yet.
    * Pass a function instead of a name when the name is only known once `wait` is done.
    */
-  async go(target: string | (() => string), { onCut, onFrame, wait, replay, speed = 1 }: GoOptions = {}): Promise<boolean> {
+  async go(target: string | (() => string), { onCut, onFrame, wait, replay, from: start = 0, speed = 1 }: GoOptions = {}): Promise<boolean> {
     let id = typeof target === 'string' ? target : target();
     const settle = () => { if (typeof target !== 'string') id = target(); };
     if (!wait) this.need(id);
@@ -261,6 +279,7 @@ export class DepthTransition {
       return true;
     }
     this.play(from, id);
+    this.at = 0;
 
     return new Promise<boolean>((resolve, reject) => {
       let ready = !wait;
@@ -278,7 +297,7 @@ export class DepthTransition {
 
       const length = () => (this.settings.seconds * 1000) / Math.max(0.01, speed);
       let last = performance.now();
-      let progress = 0;
+      let progress = Math.min(CUT - 1e-6, Math.max(0, start));
       let held = 0;
       let spent = 0;
       let frames = 0;
@@ -331,6 +350,7 @@ export class DepthTransition {
     this.need(from); this.need(to);
     this.stop?.();
     this.play(from, to);
+    this.at = progress >= 1 ? 0 : Math.max(0, progress);
     const state = progress >= 1 ? CLEAR : progress <= 0 ? CLEAR : stateAt(progress, this.settings);
     this.present(progress > 0 && state.incoming ? to : from, state);
   }
@@ -350,6 +370,13 @@ export class DepthTransition {
   setMark(mark: Mark): void {
     this.markSource = mark;
     if (this.gl) this.uploadMark();
+    this.redraw();
+  }
+
+  /** Put something inside the picture, at a depth of your choice: words that a mountain or a person stands in front of. Null takes it away. */
+  setLayer(layer: Layer | null): void {
+    this.layer = layer;
+    if (this.gl) this.uploadLayer();
     this.redraw();
   }
 
@@ -499,6 +526,10 @@ export class DepthTransition {
     gl.uniform1i(c.at.picture ?? null, 0);
     gl.uniform1i(c.at.depth ?? null, 1);
     gl.uniform1i(c.at.mark ?? null, 2);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.layerTexture ?? this.markTexture);
+    gl.uniform1i(c.at.between ?? null, 3);
+    f('betweenAt', this.layer && this.layerTexture ? this.layer.depth : -1); f('betweenSoft', Math.max(0.001, this.layer?.softness ?? 0.06));
     gl.uniform2f(c.at.screen ?? null, w, h);
     gl.uniform2f(c.at.focus ?? null, focus[0], focus[1]);
     gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
@@ -532,7 +563,9 @@ export class DepthTransition {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.width = this.height = 0;
     this.targets = [];
+    this.layerTexture = null; // gone with an old context
     this.uploadMark();
+    this.uploadLayer();
   }
 
   private readonly lost = (event: Event) => event.preventDefault();
@@ -587,6 +620,16 @@ export class DepthTransition {
     gl.bindTexture(gl.TEXTURE_2D, scene.textures[0]);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  }
+
+  private uploadLayer(): void {
+    const gl = this.gl!;
+    gl.deleteTexture(this.layerTexture);
+    this.layerTexture = null;
+    if (!this.layer) return;
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); // or its edges turn dark
+    this.layerTexture = this.texture(this.layer.picture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   }
 
   private uploadMark(): void {

@@ -107,6 +107,9 @@ export class DepthTransition {
     targets = [];
     markTexture = null;
     markSource = 'bar';
+    layer = null;
+    layerTexture = null;
+    at = 0;
     observer;
     width = 0;
     height = 0;
@@ -135,6 +138,8 @@ export class DepthTransition {
     /** The scene on screen now, or null before the first `show`. */
     get current() { return this.shown; }
     get running() { return this.stop !== null; }
+    /** Where the last `seek` left the effect. 0 when the picture is clear. */
+    get progress() { return this.at; }
     /** Load a scene and name it. Safe to call twice: the second call waits for the first. */
     load(id, scene) {
         const known = this.loading.get(id);
@@ -172,6 +177,7 @@ export class DepthTransition {
     show(id) {
         this.need(id);
         this.stop?.();
+        this.at = 0;
         this.play(id);
         this.present(id, CLEAR);
     }
@@ -181,7 +187,7 @@ export class DepthTransition {
      * route in it. The one exception is a `wait` that failed or had not finished yet.
      * Pass a function instead of a name when the name is only known once `wait` is done.
      */
-    async go(target, { onCut, onFrame, wait, replay, speed = 1 } = {}) {
+    async go(target, { onCut, onFrame, wait, replay, from: start = 0, speed = 1 } = {}) {
         let id = typeof target === 'string' ? target : target();
         const settle = () => { if (typeof target !== 'string')
             id = target(); };
@@ -211,6 +217,7 @@ export class DepthTransition {
             return true;
         }
         this.play(from, id);
+        this.at = 0;
         return new Promise((resolve, reject) => {
             let ready = !wait;
             let cut = false;
@@ -231,7 +238,7 @@ export class DepthTransition {
             });
             const length = () => (this.settings.seconds * 1000) / Math.max(0.01, speed);
             let last = performance.now();
-            let progress = 0;
+            let progress = Math.min(CUT - 1e-6, Math.max(0, start));
             let held = 0;
             let spent = 0;
             let frames = 0;
@@ -290,6 +297,7 @@ export class DepthTransition {
         this.need(to);
         this.stop?.();
         this.play(from, to);
+        this.at = progress >= 1 ? 0 : Math.max(0, progress);
         const state = progress >= 1 ? CLEAR : progress <= 0 ? CLEAR : stateAt(progress, this.settings);
         this.present(progress > 0 && state.incoming ? to : from, state);
     }
@@ -307,6 +315,13 @@ export class DepthTransition {
         this.markSource = mark;
         if (this.gl)
             this.uploadMark();
+        this.redraw();
+    }
+    /** Put something inside the picture, at a depth of your choice: words that a mountain or a person stands in front of. Null takes it away. */
+    setLayer(layer) {
+        this.layer = layer;
+        if (this.gl)
+            this.uploadLayer();
         this.redraw();
     }
     /** Point the effect at the page content that should blur and zoom with the picture. */
@@ -476,6 +491,11 @@ export class DepthTransition {
         gl.uniform1i(c.at.picture ?? null, 0);
         gl.uniform1i(c.at.depth ?? null, 1);
         gl.uniform1i(c.at.mark ?? null, 2);
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, this.layerTexture ?? this.markTexture);
+        gl.uniform1i(c.at.between ?? null, 3);
+        f('betweenAt', this.layer && this.layerTexture ? this.layer.depth : -1);
+        f('betweenSoft', Math.max(0.001, this.layer?.softness ?? 0.06));
         gl.uniform2f(c.at.screen ?? null, w, h);
         gl.uniform2f(c.at.focus ?? null, focus[0], focus[1]);
         gl.uniform3fv(c.at['palette[0]'] ?? null, o.palette.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
@@ -516,7 +536,9 @@ export class DepthTransition {
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         this.width = this.height = 0;
         this.targets = [];
+        this.layerTexture = null; // gone with an old context
         this.uploadMark();
+        this.uploadLayer();
     }
     lost = (event) => event.preventDefault();
     restored = () => {
@@ -576,6 +598,16 @@ export class DepthTransition {
         gl.bindTexture(gl.TEXTURE_2D, scene.textures[0]);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    }
+    uploadLayer() {
+        const gl = this.gl;
+        gl.deleteTexture(this.layerTexture);
+        this.layerTexture = null;
+        if (!this.layer)
+            return;
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); // or its edges turn dark
+        this.layerTexture = this.texture(this.layer.picture);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     }
     uploadMark() {
         const gl = this.gl;

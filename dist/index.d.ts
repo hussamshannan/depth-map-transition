@@ -38,10 +38,21 @@ export interface GoOptions {
     wait?: Promise<unknown>;
     /** Play even when the scene is already on screen, for two pages that share a picture. */
     replay?: boolean;
+    /** Start this far into the transition, before the cut. Pass `stage.progress` to carry on from a `seek`. Default 0. */
+    from?: number;
     /** Speed of this one run. 1 is normal, 0.2 is slow motion. */
     speed?: number;
     /** Runs on every drawn frame with the progress, 0 to 1. */
     onFrame?: (progress: number, state: FrameState) => void;
+}
+/** Something that stands inside the picture, for example words between the foreground and the background. */
+export interface Layer {
+    /** Drawn over the whole canvas, so give it the canvas' proportions. A transparent canvas works best. */
+    picture: Exclude<Picture, string>;
+    /** Where it stands: 0 is far, 1 is near. Everything nearer than this covers it. */
+    depth: number;
+    /** Softness of the edge where the picture covers it. Default 0.06. */
+    softness?: number;
 }
 /** A size to draw for that is not the size of the canvas. */
 export interface Shape {
@@ -79,6 +90,9 @@ export declare class DepthTransition {
     private targets;
     private markTexture;
     private markSource;
+    private layer;
+    private layerTexture;
+    private at;
     private readonly observer;
     private width;
     private height;
@@ -94,6 +108,8 @@ export declare class DepthTransition {
     /** The scene on screen now, or null before the first `show`. */
     get current(): string | null;
     get running(): boolean;
+    /** Where the last `seek` left the effect. 0 when the picture is clear. */
+    get progress(): number;
     /** Load a scene and name it. Safe to call twice: the second call waits for the first. */
     load(id: string, scene: Scene): Promise<void>;
     /** Load a scene again under the same name, for example when its picture changed. */
@@ -109,7 +125,7 @@ export declare class DepthTransition {
      * route in it. The one exception is a `wait` that failed or had not finished yet.
      * Pass a function instead of a name when the name is only known once `wait` is done.
      */
-    go(target: string | (() => string), { onCut, onFrame, wait, replay, speed }?: GoOptions): Promise<boolean>;
+    go(target: string | (() => string), { onCut, onFrame, wait, replay, from: start, speed }?: GoOptions): Promise<boolean>;
     /** Draw one moment between two loaded scenes, from 0 to 1. Use it to tie the effect to scroll or a slider. */
     seek(from: string, to: string, progress: number): void;
     /** Change settings at any time, also in the middle of a transition. */
@@ -123,6 +139,8 @@ export declare class DepthTransition {
     setShape(shape: Shape | null): void;
     /** The shape repeated in the ring. Pass an image or canvas with a transparent background for a logo. */
     setMark(mark: Mark): void;
+    /** Put something inside the picture, at a depth of your choice: words that a mountain or a person stands in front of. Null takes it away. */
+    setLayer(layer: Layer | null): void;
     /** Point the effect at the page content that should blur and zoom with the picture. */
     setContent(content: HTMLElement | null): void;
     /** Stop everything and free the memory. The object cannot be used after this. */
@@ -142,6 +160,7 @@ export declare class DepthTransition {
     private compile;
     private texture;
     private upload;
+    private uploadLayer;
     private uploadMark;
     /**
      * Match the drawing size to the element. A photo at rest is drawn once, so it gets every pixel of the screen.

@@ -420,7 +420,7 @@ export class DepthPages {
     if (here === null) { await arrive; const s = page().scene; if (s) this.stage.show(s.id); commit(); return; }
     let target = here;
     const settled = arrive.then(() => { target = page().scene?.id ?? here; });
-    await this.stage.go(() => target, { wait: settled, replay: true, onCut: commit });
+    await this.stage.go(() => target, { wait: settled, replay: true, from: this.stage.progress, onCut: commit });
   }
 
   private commit(page: Page, trip: Trip, from: URL): void {

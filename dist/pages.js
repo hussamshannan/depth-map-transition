@@ -420,7 +420,7 @@ export class DepthPages {
         }
         let target = here;
         const settled = arrive.then(() => { target = page().scene?.id ?? here; });
-        await this.stage.go(() => target, { wait: settled, replay: true, onCut: commit });
+        await this.stage.go(() => target, { wait: settled, replay: true, from: this.stage.progress, onCut: commit });
     }
     commit(page, trip, from) {
         const url = new URL(page.url); // after redirects
