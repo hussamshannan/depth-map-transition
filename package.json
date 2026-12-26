@@ -1,6 +1,6 @@
 {
   "name": "depth-map-transition",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Page transitions that move through depth. A WebGL effect for photos and video, with React and Next.js support.",
   "license": "MIT",
   "author": "Hussam Shannan (https://hussam-shannan.dev)",

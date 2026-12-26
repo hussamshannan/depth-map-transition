@@ -31,6 +31,16 @@ nav:has(> :nth-child(7)[aria-current]), nav > :nth-child(7) { --at: 6; }
 nav a { position: absolute; top: 28px; left: calc(var(--at) / var(--n) * 100%); transform: translateX(calc(var(--at) / var(--n) * -100%)); line-height: 44px; opacity: .8; white-space: nowrap; }
 nav > :first-child { --at: 0; }
 nav [aria-current] { opacity: 1; }
+/* With script it is the ruler of the main demo, which can be dragged, see ruler.js */
+.ruled { background: none; }
+.ruled::before { display: none; }
+.ruled canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 34px; pointer-events: none; }
+.ruled input { -webkit-appearance: none; appearance: none; position: absolute; left: 0; top: -5px; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.ruled input::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 44px; }
+.ruled input::-moz-range-thumb { width: 2px; height: 44px; border: 0; }
+.ruled:has(input:focus-visible) canvas { outline: 2px solid currentColor; outline-offset: 4px; }
+.ruled a { z-index: 1; top: 30px; }
+.ruled a:not([aria-current]) { opacity: .72; }
 
 .hero { position: relative; display: flex; align-items: end; height: 100vh; height: 100svh; padding: 0 var(--edge) 118px; background: linear-gradient(#0007, #0005 5%, #0002 14%, #0000 26%, #0000 50%, #0005 72%, #000b); }
 h1 { margin: 0; font-size: clamp(28px, 2.4vw, 44px); line-height: 1.1; letter-spacing: -.015em; font-weight: 500; text-shadow: 0 0 2px #0006, 0 1px 18px #0009; text-wrap: balance; }
