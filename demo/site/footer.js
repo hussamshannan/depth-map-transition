@@ -33,6 +33,7 @@ let seen = '';
 let peek = null; // the page name being pointed at, with its picture
 let hiding = 0;
 let grows = false;
+const ready = new Map(); // the other pages' pictures, loaded and decoded before a name is pointed at
 
 /** Draw the picture for the window and put it there. The canvas keeps its size, so nothing is made again. */
 function place({ left, top, width, height }) {
@@ -50,6 +51,23 @@ function back() {
   pages.stage.canvas.style.transform = pages.stage.canvas.style.transformOrigin = '';
 }
 
+/** The picture of the page a name leads to: its address without the ending, and the point to keep in view. */
+function pictureOf(link) {
+  const [wide, small, focus, focusSmall] = PICTURES[/([\w-]+)\.html$/.exec(link.pathname)?.[1] ?? 'index'];
+  return { name: new URL(`../media/${phone.matches ? small : wide}`, import.meta.url).href, focus: phone.matches ? focusSmall ?? '50% 50%' : focus };
+}
+function imageOf(name) {
+  if (!ready.has(name)) ready.set(name, Object.assign(new Image(), { alt: '', src: `${name}.jpg` }));
+  return ready.get(name);
+}
+/** Get the pictures ready once the footer is in view, one after the other. Only where there is a mouse to point with. */
+async function warm() {
+  if (!matchMedia('(hover: hover)').matches || navigator.connection?.saveData) return;
+  for (const link of sheet.querySelectorAll('nav a:not([aria-current])')) {
+    if (/\.html$|\/$/.test(link.pathname)) await imageOf(pictureOf(link).name).decode().catch(() => {});
+  }
+}
+
 /** Show the picture of another page in the window while its name is pointed at. Null brings the page's own one back. */
 function show(link) {
   clearTimeout(hiding);
@@ -58,17 +76,15 @@ function show(link) {
   if ((link ?? null) === (peek?.link ?? null)) return;
   const old = peek;
   peek = null;
-  const ease = { duration: calm.matches ? 0 : 650, easing: 'cubic-bezier(.76, 0, .18, 1)', fill: 'forwards' };
+  const ease = { duration: calm.matches ? 0 : 480, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'forwards' };
   if (link) {
-    const [wide, small, focus, focusSmall] = PICTURES[/([\w-]+)\.html$/.exec(link.pathname)?.[1] ?? 'index'];
-    const name = new URL(`../media/${phone.matches ? small : wide}`, import.meta.url).href;
+    const { name, focus } = pictureOf(link);
     const pane = document.createElement('div');
-    const image = document.createElement('img');
+    const image = imageOf(name);
+    for (const old of image.getAnimations()) old.cancel();
     pane.className = 'pane';
     pane.style.backgroundImage = `url("${name}.tiny.jpg")`; // there at once, until the picture is
-    image.alt = '';
-    image.style.objectPosition = phone.matches ? focusSmall ?? '50% 50%' : focus;
-    image.src = `${name}.jpg`;
+    image.style.objectPosition = focus;
     pane.append(image);
     hole.append(pane);
     pane.animate([{ clipPath: 'inset(100% 0 0)' }, { clipPath: 'inset(0)' }], ease);
@@ -164,6 +180,7 @@ export function footer(site) {
     if (!link || link !== peek?.link || !peek.image.complete || !peek.image.naturalWidth || calm.matches || pages.running || !pages.stage.supported || !pages.play()) return;
     event.preventDefault();
     grows = true;
+    ready.clear(); // the next page has its own pictures to get ready, and this one is on its way
     void pages.go(link.href, { picture: peek.image });
   });
   // With the keyboard, the footer opens when one of its links is reached.
@@ -172,6 +189,6 @@ export function footer(site) {
   const loop = () => { update(); frame = requestAnimationFrame(loop); };
   new IntersectionObserver(([{ isIntersecting }]) => {
     cancelAnimationFrame(frame);
-    if (isIntersecting) loop(); else update();
+    if (isIntersecting) { void warm(); loop(); } else update();
   }).observe(end);
 }

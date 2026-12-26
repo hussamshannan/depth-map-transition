@@ -46,7 +46,7 @@ export async function smooth() {
   gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
   const top = scrollY;
   document.documentElement.classList.add('smooth');
-  smoother = ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1.2 });
+  smoother = ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 0.8 });
   drift();
   ScrollTrigger.refresh();
   smoother.scrollTop(top);

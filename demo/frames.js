@@ -15,6 +15,7 @@ export function frames({ stage, pair, rest, start }) {
   let names = null;
   let sheet = null; // the finished picture, to come back to after looking at one frame
   let frame = 0;
+  let shown = null; // the one frame being looked at
   let open = false;
 
   function fit() {
@@ -44,9 +45,9 @@ export function frames({ stage, pair, rest, start }) {
     $('strip-cut').textContent = `${((17 / COUNT) * seconds).toFixed(2)} s`;
     $('strip-end').textContent = `${seconds.toFixed(2)} s`;
   }
-  /** A few strips with every screen refresh, so the picture builds up from left to right. */
+  /** One strip with every screen refresh, so the picture builds up from left to right. */
   async function build() {
-    sheet = null;
+    sheet = shown = null;
     names = await pair();
     if (!open) return;
     fit();
@@ -54,7 +55,8 @@ export function frames({ stage, pair, rest, start }) {
     let next = 0;
     const step = () => {
       if (!open) return;
-      for (let i = 0; i < 2 && next < COUNT; i++, next++) draw(next, next / COUNT, 1 / COUNT);
+      draw(next, next / COUNT, 1 / COUNT);
+      next++;
       rest();
       if (next < COUNT) { frame = requestAnimationFrame(step); return; }
       sheet = document.createElement('canvas');
@@ -66,12 +68,13 @@ export function frames({ stage, pair, rest, start }) {
     frame = requestAnimationFrame(step);
   }
   function look(index) {
-    if (!sheet) return;
+    if (!sheet || index === shown) return;
+    shown = index;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       if (!open) return;
-      if (index === null) pen.drawImage(sheet, 0, 0);
-      else { draw(index, 0, 1); rest(); }
+      if (index === null) { pen.drawImage(sheet, 0, 0); rest(); } // the stage is out of sight until then
+      else draw(index, 0, 1);
       label(index);
     });
   }
