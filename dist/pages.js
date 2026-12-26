@@ -121,14 +121,14 @@ export class DepthPages {
     }
     /** True while a page change is under way. */
     get running() { return this.trip !== null; }
-    /** Go to another page of the site from code. */
-    go(to, { play } = {}) {
+    /** Go to another page of the site from code. Pass an image of the next page and it grows to the full screen, as with `data-depth-expand`. */
+    go(to, { play, picture } = {}) {
         const url = new URL(to, location.href);
         if (url.origin !== location.origin) {
             location.assign(url);
             return Promise.resolve();
         }
-        return this.travel({ url, push: true, scroll: null, play });
+        return this.travel({ url, push: true, scroll: null, play, picture });
     }
     /** Fetch a page and its picture early. */
     async prefetch(to) {

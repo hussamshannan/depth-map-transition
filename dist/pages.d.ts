@@ -67,9 +67,10 @@ export declare class DepthPages {
     private load;
     /** True while a page change is under way. */
     get running(): boolean;
-    /** Go to another page of the site from code. */
-    go(to: string | URL, { play }?: {
+    /** Go to another page of the site from code. Pass an image of the next page and it grows to the full screen, as with `data-depth-expand`. */
+    go(to: string | URL, { play, picture }?: {
         play?: boolean;
+        picture?: HTMLImageElement;
     }): Promise<void>;
     /** Fetch a page and its picture early. */
     prefetch(to: string | URL): Promise<void>;

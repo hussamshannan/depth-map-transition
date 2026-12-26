@@ -15,6 +15,13 @@ function moment(clear) {
   return high;
 }
 
+// The picture of each page, on a wide screen and on a phone, and the point to keep in view
+const PICTURES = {
+  index: ['coast', 'cat-mobile', '72% 50%'], curve: ['curve', 'horse-mobile', '60% 50%'], dome: ['dome', 'dome-mobile', '50% 55%'],
+  cliff: ['cliff', 'jet-mobile', '60% 60%', '85% 50%'], silk: ['silk', 'rider-mobile', '50% 50%'], peaks: ['peaks', 'boat-mobile', '50% 50%'], about: ['steel', 'dune-mobile', '55% 50%'],
+};
+const phone = matchMedia('(max-width: 700px)');
+
 let pages;
 let end;
 let sheet;
@@ -23,6 +30,9 @@ let placed = false; // the picture is in the window, not behind the whole page
 let near = false; // most of the screen is the footer
 let busy = false;
 let seen = '';
+let peek = null; // the page name being pointed at, with its picture
+let hiding = 0;
+let grows = false;
 
 /** Draw the picture for the window and put it there. The canvas keeps its size, so nothing is made again. */
 function place({ left, top, width, height }) {
@@ -40,6 +50,36 @@ function back() {
   pages.stage.canvas.style.transform = pages.stage.canvas.style.transformOrigin = '';
 }
 
+/** Show the picture of another page in the window while its name is pointed at. Null brings the page's own one back. */
+function show(link) {
+  clearTimeout(hiding);
+  if (busy) return;
+  if (link?.hasAttribute('aria-current')) link = null;
+  if ((link ?? null) === (peek?.link ?? null)) return;
+  const old = peek;
+  peek = null;
+  const ease = { duration: calm.matches ? 0 : 650, easing: 'cubic-bezier(.76, 0, .18, 1)', fill: 'forwards' };
+  if (link) {
+    const [wide, small, focus, focusSmall] = PICTURES[/([\w-]+)\.html$/.exec(link.pathname)?.[1] ?? 'index'];
+    const name = new URL(`../media/${phone.matches ? small : wide}`, import.meta.url).href;
+    const pane = document.createElement('div');
+    const image = document.createElement('img');
+    pane.className = 'pane';
+    pane.style.backgroundImage = `url("${name}.tiny.jpg")`; // there at once, until the picture is
+    image.alt = '';
+    image.style.objectPosition = phone.matches ? focusSmall ?? '50% 50%' : focus;
+    image.src = `${name}.jpg`;
+    pane.append(image);
+    hole.append(pane);
+    pane.animate([{ clipPath: 'inset(100% 0 0)' }, { clipPath: 'inset(0)' }], ease);
+    image.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], ease);
+    peek = { link, pane, image };
+    if (old) setTimeout(() => old.pane.remove(), ease.duration); // covered by now
+  } else if (old) {
+    old.pane.animate([{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 100%)' }], ease).finished.then(() => old.pane.remove(), () => {});
+  }
+}
+
 function update() {
   if (busy || pages.running || pages.stage.running || pages.stage.current === null) return;
   const { stage } = pages;
@@ -52,6 +92,7 @@ function update() {
   const open = top < high - 1;
   near = top < high * 0.6;
   sheet.style.clipPath = `inset(${Math.max(0, Math.min(high, top))}px 0 0)`;
+  if (!open) show(null);
   // It starts to clear when most of the sheet is free, and is done a little before the end.
   const room = end.offsetHeight - high + high * 0.3;
   const way = calm.matches || !open ? 1 : Math.min(1, Math.max(0, (1.12 * (high * 0.3 - top)) / room));
@@ -64,6 +105,7 @@ function update() {
 /** Leaving the page. From the footer, the window opens to the whole screen while the colours come. */
 export function leave() {
   busy = true;
+  if (grows) { grows = false; back(); return; } // the picture in the window grows by itself, over the sheet
   document.documentElement.classList.add('leaves');
   if (!near || !placed) { back(); return; }
   const box = hole.getBoundingClientRect();
@@ -84,7 +126,10 @@ export function leave() {
 /** The new page is in place, at the cut. */
 export function arrive() {
   if (!pages) return;
-  busy = near = false;
+  busy = near = grows = false;
+  clearTimeout(hiding);
+  peek = null;
+  hole.replaceChildren();
   seen = '';
   back();
   hole.style.cssText = '';
@@ -106,6 +151,21 @@ export function footer(site) {
   const up = sheet.querySelector('.up');
   up.hidden = false;
   up.onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' });
+  // Point at a page name, or reach it with the keyboard, and its picture comes up. A finger just opens the page.
+  const names = sheet.querySelector('nav');
+  const nameOf = (event) => event.target.closest('a');
+  names.addEventListener('pointerover', (event) => { if (event.pointerType === 'mouse' && nameOf(event)) show(nameOf(event)); });
+  names.addEventListener('pointerleave', () => { clearTimeout(hiding); hiding = setTimeout(show, 140, null); });
+  names.addEventListener('focusin', (event) => { if (event.target.matches(':focus-visible')) show(nameOf(event)); });
+  names.addEventListener('focusout', (event) => { if (!names.contains(event.relatedTarget)) show(null); });
+  names.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = nameOf(event);
+    if (!link || link !== peek?.link || !peek.image.complete || !peek.image.naturalWidth || calm.matches || pages.running || !pages.stage.supported || !pages.play()) return;
+    event.preventDefault();
+    grows = true;
+    void pages.go(link.href, { picture: peek.image });
+  });
   // With the keyboard, the footer opens when one of its links is reached.
   sheet.addEventListener('focusin', (event) => { if (event.target.matches(':focus-visible')) scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
   let frame = 0;

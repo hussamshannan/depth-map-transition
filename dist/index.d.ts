@@ -95,6 +95,7 @@ export declare class DepthTransition {
     private layer;
     private layerTexture;
     private at;
+    private again;
     private lean_;
     private readonly observer;
     private width;

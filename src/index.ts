@@ -184,6 +184,7 @@ export class DepthTransition {
   private layer: Layer | null = null;
   private layerTexture: WebGLTexture | null = null;
   private at = 0;
+  private again = 0;
   private lean_ = { x: 0, y: 0, toX: 0, toY: 0, frame: 0, last: 0 };
   private readonly observer: ResizeObserver;
   private width = 0;
@@ -434,6 +435,7 @@ export class DepthTransition {
     this.stop?.();
     this.dead = true;
     cancelAnimationFrame(this.ticker);
+    clearTimeout(this.again);
     cancelAnimationFrame(this.lean_.frame);
     removeEventListener('pointermove', this.pointed);
     document.documentElement.removeEventListener('pointerleave', this.unpointed);
@@ -516,6 +518,9 @@ export class DepthTransition {
     this.state = state;
     this.draw(this.need(id), state);
     this.styleContent(state);
+    // Safari can keep the last frame back until something is drawn after it, so a picture that comes to rest is drawn twice
+    clearTimeout(this.again);
+    this.again = setTimeout(() => this.redraw(), 80) as unknown as number;
   }
 
   private styleContent(state: FrameState): void {
