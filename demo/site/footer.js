@@ -32,10 +32,11 @@ let busy = false;
 let seen = '';
 
 /** The words, as large as the screen allows: one line, or two on a phone. */
-function write(width, height, middle) {
+export function write(width, height, middle) {
   const ratio = Math.min(devicePixelRatio || 1, 2, 2560 / Math.max(width, height));
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(width * ratio), height: Math.round(height * ratio) });
   const x = canvas.getContext('2d');
+  const letters = []; // where each one is, to test how much of it shows
   const lines = width < height ? ['Depth', 'map'] : ['Depth map'];
   const tight = -0.075;
   x.fillStyle = '#fff';
@@ -48,8 +49,13 @@ function write(width, height, middle) {
     const left = lines.length > 1 && row === 0 ? canvas.width * 0.0225 : lines.length > 1 ? canvas.width * 0.9775 - wide : (canvas.width - wide) / 2;
     const base = canvas.height * middle + size * (0.35 + 0.8 * (row - (lines.length - 1) / 2));
     // letter by letter, because Safari cannot space letters on a canvas
-    for (let i = 0; i < line.length; i++) x.fillText(line[i], left + x.measureText(line.slice(0, i + 1)).width - x.measureText(line[i]).width + tight * size * i, base);
+    for (let i = 0; i < line.length; i++) {
+      const at = left + x.measureText(line.slice(0, i + 1)).width - x.measureText(line[i]).width + tight * size * i;
+      x.fillText(line[i], at, base);
+      if (line[i] !== ' ') letters.push({ letter: line[i], x: at, width: x.measureText(line[i]).width, top: base - size * 0.8, bottom: base + size * 0.25 });
+    }
   });
+  canvas.letters = letters;
   return canvas;
 }
 
